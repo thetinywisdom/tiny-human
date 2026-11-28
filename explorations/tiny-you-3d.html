@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<title>Tiny You in 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: a short intro, then three equal studies side by side (stacked on phones). Each study = a live stage + what it feels like + trade-offs. */
+:root{
+  --bg:#eef1f3;
+  --surface:#f9fafb;
+  --line:#d9dee3;
+  --fg:#1f2529;
+  --muted:#5f6a72;
+  --accent:#4f7d86;
+  --font-head:'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-text:'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121518;--surface:#1a1e22;--line:#2b3137;--fg:#e8ecef;--muted:#9aa5ad;--accent:#8cbcc4;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121518;--surface:#1a1e22;--line:#2b3137;--fg:#e8ecef;--muted:#9aa5ad;--accent:#8cbcc4;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--font-text)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+header{display:grid;gap:8px;max-width:70ch}
+.eyebrow{font:500 12px/1 var(--font-text);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(30px,5vw,44px)/1.1 var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.study{display:grid;grid-template-rows:auto 1fr;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.stage{position:relative;height:380px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%}
+.stage.clay{background:radial-gradient(120% 95% at 50% 28%,#fbf8f4 0%,#efe8df 70%,#e6ddd2 100%)}
+.stage.mist{background:linear-gradient(180deg,#1c2246 0%,#3c4378 42%,#9a7fa8 76%,#e8a99f 100%)}
+.stage.paper{background-color:#dde5da;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.2  0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.caption{position:absolute;left:0;right:0;bottom:56px;text-align:center;font:500 13px/1 var(--font-text);letter-spacing:.14em;text-transform:lowercase;color:rgba(255,246,240,.85);transition:opacity 1.2s;pointer-events:none}
+.faces{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.faces button{font:500 12px/1 var(--font-text);padding:7px 11px;border-radius:999px;border:1px solid rgba(40,45,50,.18);background:rgba(255,255,255,.72);color:#2a3034;cursor:pointer;backdrop-filter:blur(6px)}
+.mist .faces button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#f6eef4}
+.faces button[aria-pressed="true"]{background:#2a3034;color:#fff;border-color:#2a3034}
+.mist .faces button[aria-pressed="true"]{background:rgba(255,255,255,.85);color:#2b2f55}
+.faces button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{position:absolute;top:12px;left:0;right:0;text-align:center;font:400 12px/1 var(--font-text);color:rgba(40,45,50,.5);pointer-events:none}
+.mist .hint{color:rgba(255,255,255,.55)}
+.info{padding:18px 20px 20px;display:grid;gap:12px;align-content:start}
+.info h2{font:700 20px/1.2 var(--font-head);margin:0}
+.info .tag{font:500 12px/1.4 var(--font-text);color:var(--accent)}
+.info p{margin:0;color:var(--fg)}
+dl{margin:0;display:grid;gap:8px}
+dt{font:500 11px/1.3 var(--font-text);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+dd{margin:0;color:var(--fg)}
+footer{color:var(--muted);font-size:13px;max-width:70ch}
+@media (prefers-reduced-motion: reduce){.caption{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The Tiny Wisdom · character study</div>
+    <h1>Tiny You in 3D: three directions</h1>
+    <p class="lede">The same cloud shape in three materials. Move your pointer and it looks at you. Stroke it to groom it. Tap it for a little hop. Switch expressions below each one.</p>
+  </header>
+
+  <div class="grid">
+    <article class="study">
+      <div class="stage clay" id="s-clay" aria-label="Soft Clay cloud, interactive 3D">
+        <div class="hint">stroke it · tap it</div>
+        <div class="faces" data-for="clay"></div>
+      </div>
+      <div class="info">
+        <div><div class="tag">Direction 1</div><h2>Soft Clay</h2></div>
+        <p>Matte, warm and grounded, like a smooth stone you'd keep in your pocket. Little feet, so it can still walk around the clearing and hold things.</p>
+        <dl>
+          <div><dt>Feels like</dt><dd>Safe, tactile, steady. The closest to the character you have today.</dd></div>
+          <div><dt>Best for</dt><dd>Walking, sitting, picking up the pebble, handing over letters.</dd></div>
+          <div><dt>Watch out</dt><dd>Turns toy-like fast if the colours get saturated or the face gets bigger. Keep it pale and the face small.</dd></div>
+        </dl>
+      </div>
+    </article>
+
+    <article class="study">
+      <div class="stage mist" id="s-mist" aria-label="Evening Mist cloud, interactive 3D">
+        <div class="hint">stroke it · tap it</div>
+        <div class="caption" id="breath">breathe in</div>
+        <div class="faces" data-for="mist"></div>
+      </div>
+      <div class="info">
+        <div><div class="tag">Direction 2</div><h2>Evening Mist</h2></div>
+        <p>Translucent and softly glowing at the edges. It floats instead of walking, and it breathes slowly: four seconds in, six out. You can breathe with it.</p>
+        <dl>
+          <div><dt>Feels like</dt><dd>Meditative, airy, quiet. The calmest of the three.</dd></div>
+          <div><dt>Best for</dt><dd>Sitting together, late-night visits, a breathing moment, the sky as your journal.</dd></div>
+          <div><dt>Watch out</dt><dd>Less huggable, and harder to read as "you". Holding things and walking need rethinking. Heavier on older phones.</dd></div>
+        </dl>
+      </div>
+    </article>
+
+    <article class="study">
+      <div class="stage paper" id="s-paper" aria-label="Folded Paper cloud, interactive 3D">
+        <div class="hint">stroke it · tap it</div>
+        <div class="faces" data-for="paper"></div>
+      </div>
+      <div class="info">
+        <div><div class="tag">Direction 3</div><h2>Folded Paper</h2></div>
+        <p>Faceted like a paper sculpture, with cut-paper eyes. It matches the brand's paper look: slips, letters and index cards could all live in the same world.</p>
+        <dl>
+          <div><dt>Feels like</dt><dd>Crafted, gentle, a little editorial. Grown-up without being cold.</dd></div>
+          <div><dt>Best for</dt><dd>A unified world where the cards and the character are made of the same stuff.</dd></div>
+          <div><dt>Watch out</dt><dd>Facets read as sharper and less soft. Needs careful lighting to stay warm.</dd></div>
+        </dl>
+      </div>
+    </article>
+  </div>
+
+  <footer>These are motion and material studies, not final art. All three share one shape, so you're comparing how each feels, not the silhouette.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+
+// ---------- the shared cloud shape: a soft union of puffs, flattened underneath ----------
+const PUFFS = [[0,0,0,1],[-0.92,-0.16,0.04,0.74],[0.96,-0.12,0.04,0.78],[0.32,0.55,-0.06,0.76],[-0.42,0.44,0.08,0.62],[0,-0.24,0.42,0.72],[0.04,-0.2,-0.42,0.72],[-0.56,-0.3,0.34,0.5],[0.6,-0.3,0.34,0.5]];
+function radiusAt(d){ // smooth max of where a ray from the centre leaves each puff
+  const k = 0.11; let s = 0;
+  for (const [x,y,z,r] of PUFFS){
+    const b = d.x*x + d.y*y + d.z*z, c = x*x + y*y + z*z - r*r, disc = b*b - c;
+    if (disc < 0) continue; const t = b + Math.sqrt(disc); if (t > 0) s += Math.exp(t / k);
+  }
+  return k * Math.log(s);
+}
+function surface(d){
+  const p = d.clone().normalize(); p.multiplyScalar(radiusAt(p));
+  if (p.y < -0.55) p.y = -0.55 + (p.y + 0.55) * 0.28; // a soft flat bottom
+  p.x *= 1.1; p.y *= 0.9; p.z *= 0.9;
+  return p;
+}
+function cloudGeometry(kind){
+  const geo = kind === 'paper' ? new THREE.IcosahedronGeometry(1, 3) : new THREE.SphereGeometry(1, 128, 96);
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); const p = surface(v); pos.setXYZ(i, p.x, p.y, p.z); }
+  geo.computeVertexNormals();
+  return geo;
+}
+// place an object on the cloud's skin, facing outward
+function onSkin(obj, dir, lift = 0.012){
+  const d = new THREE.Vector3(...dir).normalize(), p = surface(d);
+  const n = p.clone().normalize();
+  obj.position.copy(p).addScaledVector(n, lift);
+  obj.lookAt(obj.position.clone().add(new THREE.Vector3(n.x * .35, n.y * .35, 1).normalize()));
+  return obj;
+}
+
+// ---------- faces: calm (open eyes), happy (^ ^), sleepy (closed) ----------
+function makeFace(style){
+  const face = new THREE.Group();
+  const flat = style.kind === 'paper';
+  const eyeMat = style.eyeMat, mouthMat = style.mouthMat || style.eyeMat;
+  const eyes = {calm: [], happy: [], sleepy: []};
+  for (const side of [-1, 1]){
+    const dir = [side * 0.3, 0.04, 1];
+    let calm;
+    if (flat){ calm = new THREE.Mesh(new THREE.CircleGeometry(0.055, 24), eyeMat); calm.scale.set(1, 1.3, 1); }
+    else { calm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), eyeMat); calm.scale.set(0.05, 0.068, 0.022); }
+    const happy = flat ? new THREE.Mesh(new THREE.RingGeometry(0.042, 0.062, 24, 1, 0, Math.PI), eyeMat) : new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.013, 8, 24, Math.PI), eyeMat);
+    const sleepyMesh = flat ? new THREE.Mesh(new THREE.RingGeometry(0.042, 0.06, 24, 1, Math.PI, Math.PI), eyeMat) : new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 24, Math.PI), eyeMat);
+    if (!flat) sleepyMesh.rotation.z = Math.PI;
+    const holder = (m) => { const h = new THREE.Group(); h.add(m); onSkin(h, dir); face.add(h); return h; };
+    eyes.calm.push(holder(calm)); eyes.happy.push(holder(happy)); eyes.sleepy.push(holder(sleepyMesh));
+    eyes.calm[eyes.calm.length - 1].userData.mesh = calm;
+  }
+  const mouthMesh = flat ? new THREE.Mesh(new THREE.RingGeometry(0.05, 0.064, 24, 1, Math.PI * 1.15, Math.PI * .7), mouthMat) : new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 8, 24, Math.PI * .7), mouthMat);
+  if (!flat) { mouthMesh.rotation.z = Math.PI * 1.15; }
+  const mouth = new THREE.Group(); mouth.add(mouthMesh); onSkin(mouth, [0, -0.16, 1]); face.add(mouth);
+  if (style.blush){
+    for (const side of [-1, 1]){ const b = new THREE.Mesh(new THREE.CircleGeometry(0.075, 24), style.blush); onSkin(b, [side * 0.5, -0.1, 1], 0.006); face.add(b); }
+  }
+  let mode = 'calm';
+  function set(m){ mode = m; for (const k of Object.keys(eyes)) for (const h of eyes[k]) h.visible = (k === m); }
+  set('calm');
+  return {group: face, set, get mode(){ return mode; }, blink(amount){ for (const h of eyes.calm) h.userData.mesh.scale.y = (flat ? 1.3 : 0.068) * amount; }};
+}
+
+// ---------- one study ----------
+function study(el, kind){
+  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  el.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(0, 0.7, 10.2); camera.lookAt(0, -0.05, 0);
+  const body = new THREE.Group(); scene.add(body);
+  let style = {kind};
+  const extras = {};
+
+  if (kind === 'clay'){
+    renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    scene.add(new THREE.HemisphereLight(lin('#fff7ef'), lin('#cdbfae'), 0.95));
+    const key = new THREE.DirectionalLight(lin('#fff0de'), 0.85); key.position.set(2.2, 4, 3); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; Object.assign(key.shadow.camera, {left: -2.5, right: 2.5, top: 2.5, bottom: -2.5});
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(lin('#ffe7f0'), 0.35); rim.position.set(-3, 1.5, -2); scene.add(rim);
+    const mat = new THREE.MeshStandardMaterial({color: lin('#f4efe8'), roughness: 0.92, metalness: 0});
+    const cloud = new THREE.Mesh(cloudGeometry('clay'), mat); cloud.castShadow = true; body.add(cloud);
+    const footMat = new THREE.MeshStandardMaterial({color: lin('#e8dfd4'), roughness: 0.95});
+    for (const side of [-1, 1]){ const f = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), footMat); f.scale.set(0.17, 0.11, 0.2); f.position.set(side * 0.34, -0.66, 0.16); f.castShadow = true; body.add(f); extras['foot' + side] = f; }
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({opacity: 0.13})); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.76; ground.receiveShadow = true; scene.add(ground);
+    style.eyeMat = new THREE.MeshStandardMaterial({color: lin('#3b3532'), roughness: 0.5});
+    style.blush = new THREE.MeshBasicMaterial({color: lin('#f2b8b0'), transparent: true, opacity: 0.38, depthWrite: false});
+  }
+
+  if (kind === 'mist'){
+    const shell = (inner, rim, a0, a1, scale) => {
+      const m = new THREE.ShaderMaterial({transparent: true, depthWrite: false,
+        uniforms: {inner: {value: new THREE.Color(inner)}, rim: {value: new THREE.Color(rim)}, a0: {value: a0}, a1: {value: a1}},
+        vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+        fragmentShader: 'uniform vec3 inner; uniform vec3 rim; uniform float a0; uniform float a1; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 1.8); vec3 col = mix(inner, rim, f) + vec3(0.07, 0.06, 0.08) * clamp(vN.y, 0.0, 1.0) - vec3(0.05, 0.05, 0.02) * clamp(-vN.y, 0.0, 1.0); gl_FragColor = vec4(col, mix(a0, a1, f)); }'});
+      const mesh = new THREE.Mesh(cloudGeometry('mist'), m); mesh.scale.setScalar(scale); return mesh;
+    };
+    body.add(shell('#fbeef4', '#ffd2dc', 0.62, 0.95, 1));
+    const haze = shell('#ffe6ee', '#e3d6ff', 0.0, 0.2, 1.1); body.add(haze); extras.haze = haze;
+    // drifting motes
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    const n = 70, pts = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++){ pts[i*3] = (Math.random() - .5) * 6; pts[i*3+1] = (Math.random() - .5) * 4; pts[i*3+2] = (Math.random() - .5) * 3 - .5; }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+    const motes = new THREE.Points(pg, new THREE.PointsMaterial({size: 0.06, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending}));
+    scene.add(motes); extras.motes = motes;
+    style.eyeMat = new THREE.MeshBasicMaterial({color: new THREE.Color('#4a4580')});
+    style.mouthMat = new THREE.MeshBasicMaterial({color: new THREE.Color('#6c5f9a'), transparent: true, opacity: 0.7});
+    extras.caption = document.getElementById('breath');
+  }
+
+  if (kind === 'paper'){
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    scene.add(new THREE.HemisphereLight(lin('#fffdf6'), lin('#c9d2c4'), 0.55));
+    const key = new THREE.DirectionalLight(lin('#fff6e8'), 0.62); key.position.set(-2.8, 3.2, 2.4); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; Object.assign(key.shadow.camera, {left: -2.5, right: 2.5, top: 2.5, bottom: -2.5});
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(lin('#e3ecdf'), 0.3); fill.position.set(3, 1, 2); scene.add(fill);
+    const mat = new THREE.MeshStandardMaterial({color: lin('#f1ebdf'), roughness: 1, metalness: 0, flatShading: true});
+    const cloud = new THREE.Mesh(cloudGeometry('paper'), mat); cloud.castShadow = true; body.add(cloud);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.9, 9), new THREE.MeshStandardMaterial({color: lin('#e3e9df'), roughness: 1, flatShading: true}));
+    disc.rotation.x = -Math.PI / 2; disc.rotation.z = 0.3; disc.position.y = -0.74; disc.receiveShadow = true; scene.add(disc);
+    style.eyeMat = new THREE.MeshBasicMaterial({color: lin('#2f3a33'), side: THREE.DoubleSide});
+    style.blush = new THREE.MeshBasicMaterial({color: lin('#efc3b3'), side: THREE.DoubleSide});
+  }
+
+  const face = makeFace(style); body.add(face.group);
+
+  // sparkles when groomed
+  const sparks = [];
+  const sparkMat = kind === 'mist' ? new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true}) : new THREE.MeshBasicMaterial({color: kind === 'paper' ? lin('#f2c94c') : lin('#ffd9a8'), transparent: true, side: THREE.DoubleSide});
+  const sparkGeo = kind === 'paper' ? new THREE.CircleGeometry(0.05, 3) : new THREE.SphereGeometry(0.03, 8, 6);
+  function spark(){
+    const m = new THREE.Mesh(sparkGeo, sparkMat.clone());
+    const a = Math.random() * Math.PI * 2;
+    m.position.set(Math.cos(a) * 1.1, 0.2 + Math.random() * 0.6, 0.4 + Math.random() * 0.4);
+    m.userData = {t: 0, vy: 0.5 + Math.random() * 0.4, vx: (Math.random() - .5) * 0.3, spin: (Math.random() - .5) * 6};
+    scene.add(m); sparks.push(m);
+  }
+
+  // ---------- interaction: look, stroke (groom), tap (hop) ----------
+  const look = {x: 0, y: 0, tx: 0, ty: 0};
+  let down = null, strokeAmt = 0, happyUntil = 0, hopT = -1, squish = 0, squishV = 0, chosen = 'calm';
+  const rel = e => { const r = el.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * 2 - 1, y: (e.clientY - r.top) / r.height * 2 - 1}; };
+  el.addEventListener('pointermove', e => {
+    const p = rel(e); look.tx = p.x; look.ty = p.y;
+    if (down){ const d = Math.hypot(e.clientX - down.x, e.clientY - down.y); down.x = e.clientX; down.y = e.clientY; down.dist += d; strokeAmt += d;
+      if (strokeAmt > 60){ strokeAmt = 0; happyUntil = performance.now() + 1400; squishV += 0.6; spark(); } }
+  });
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down = {x: e.clientX, y: e.clientY, dist: 0, t: performance.now()}; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  const end = e => { if (!down) return; if (down.dist < 8 && performance.now() - down.t < 400){ hopT = 0; happyUntil = performance.now() + 1100; } down = null; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { down = null; });
+  el.addEventListener('pointerleave', () => { if (!down){ look.tx = 0; look.ty = 0; } });
+
+  // expression chips
+  const bar = el.querySelector('.faces');
+  for (const [m, label] of [['calm', 'Calm'], ['happy', 'Happy'], ['sleepy', 'Sleepy']]){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', m === 'calm');
+    b.addEventListener('click', () => { chosen = m; bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    bar.appendChild(b);
+  }
+
+  function resize(){ const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.95 ? 33 : 30; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(el); resize();
+  let visible = true; new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(el);
+
+  const t0 = performance.now() + Math.random() * 3000; let last = performance.now();
+  return function tick(now){
+    if (!visible) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000, sleepy = chosen === 'sleepy', calmK = reduce ? 0.4 : 1;
+    // expression
+    face.set(now < happyUntil ? 'happy' : chosen);
+    const bl = (t % 4.2) < 0.13 && chosen === 'calm' ? 0.12 : 1; face.blink(bl);
+    // look toward the pointer, softly
+    look.x += (look.tx - look.x) * Math.min(1, dt * 3); look.y += (look.ty - look.y) * Math.min(1, dt * 3);
+    body.rotation.y = look.x * 0.38 + Math.sin(t * 0.35) * 0.06 * calmK;
+    body.rotation.x = look.y * 0.16;
+    // squish spring (grooming)
+    squishV += (-squish * 40 - squishV * 7) * dt; squish += squishV * dt;
+    // breathing
+    let breath;
+    if (kind === 'mist'){
+      const cyc = t % 10, inhale = cyc < 4; const k = inhale ? cyc / 4 : 1 - (cyc - 4) / 6;
+      breath = (1 - Math.cos(Math.PI * k)) / 2 * (sleepy ? 0.7 : 1);
+      if (extras.caption){ extras.caption.textContent = inhale ? 'breathe in' : 'breathe out'; }
+    } else breath = (Math.sin(t * Math.PI * 2 / (sleepy ? 6.5 : 4.6)) + 1) / 2;
+    const amp = kind === 'mist' ? 0.06 : 0.025;
+    const sy = 1 + amp * breath * calmK - squish * 0.12, sx = 1 - amp * 0.5 * breath * calmK + squish * 0.08;
+    body.scale.set(sx, sy, sx);
+    // hop on tap
+    let hop = 0;
+    if (hopT >= 0){ hopT += dt; const k = hopT / 0.55; if (k >= 1) hopT = -1; else hop = Math.sin(k * Math.PI) * 0.28; }
+    if (kind === 'mist') body.position.y = 0.12 + Math.sin(t * 0.6) * 0.08 * calmK + hop;
+    else if (kind === 'paper') { body.position.y = hop + Math.sin(t * 0.9) * 0.015 * calmK; body.rotation.z = Math.sin(t * 0.5) * 0.02 * calmK; }
+    else { body.position.y = hop; if (extras['foot-1']) { extras['foot-1'].position.y = -0.66 - hop * 0; } }
+    if (kind === 'clay' && sleepy) body.rotation.z = Math.sin(t * 0.4) * 0.03;
+    if (extras.haze) extras.haze.scale.setScalar(1.1 + breath * 0.05);
+    if (extras.motes){ const a = extras.motes.geometry.attributes.position; for (let i = 0; i < a.count; i++){ let y = a.getY(i) + dt * 0.06 * calmK; if (y > 2) y = -2; a.setY(i, y); } a.needsUpdate = true; }
+    // sparkles
+    for (let i = sparks.length - 1; i >= 0; i--){
+      const m = sparks[i], u = m.userData; u.t += dt;
+      m.position.y += u.vy * dt; m.position.x += u.vx * dt; m.rotation.z += u.spin * dt;
+      m.material.opacity = Math.max(0, 1 - u.t / 1.2);
+      if (u.t > 1.2){ scene.remove(m); m.material.dispose(); sparks.splice(i, 1); }
+    }
+    renderer.render(scene, camera);
+  };
+}
+
+const ticks = [study(document.getElementById('s-clay'), 'clay'), study(document.getElementById('s-mist'), 'mist'), study(document.getElementById('s-paper'), 'paper')];
+function frame(now){ for (const t of ticks) t(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

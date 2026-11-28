@@ -1,0 +1,187 @@
+{
+  "animation": "pebble-pickup",
+  "cellSize": [
+    51,
+    34
+  ],
+  "frameCount": 18,
+  "totalMs": 6030,
+  "anchor": {
+    "x": 24.5,
+    "y": 31,
+    "meaning": "point between the feet, on the ground line; same in every cell"
+  },
+  "palette": {
+    "body light": "#e6f3ff",
+    "body": "#c4e2fb",
+    "body shade": "#94c6f2",
+    "face": "#2b5e9a",
+    "outline & limbs": "#6aa8e6",
+    "pebble": "#a29b92",
+    "pebble shade": "#6f6962"
+  },
+  "frames": [
+    {
+      "index": 1,
+      "name": "stand_front",
+      "file": "frames/01_stand_front.png",
+      "sheetX": 0,
+      "durationMs": 300,
+      "pebbleOnGround": true,
+      "note": "Standing over the pebble, facing you. (In the game it arrives walking; this is the first still frame.)"
+    },
+    {
+      "index": 2,
+      "name": "turn_45",
+      "file": "frames/02_turn_45.png",
+      "sheetX": 51,
+      "durationMs": 65,
+      "pebbleOnGround": true,
+      "note": "Turning away: 3/4 right."
+    },
+    {
+      "index": 3,
+      "name": "turn_90",
+      "file": "frames/03_turn_90.png",
+      "sheetX": 102,
+      "durationMs": 65,
+      "pebbleOnGround": true,
+      "note": "Turning away: side (right)."
+    },
+    {
+      "index": 4,
+      "name": "turn_135",
+      "file": "frames/04_turn_135.png",
+      "sheetX": 153,
+      "durationMs": 65,
+      "pebbleOnGround": true,
+      "note": "Turning away: 3/4 back."
+    },
+    {
+      "index": 5,
+      "name": "back",
+      "file": "frames/05_back.png",
+      "sheetX": 204,
+      "durationMs": 450,
+      "pebbleOnGround": true,
+      "note": "Back to you, looking down at the pebble between its feet."
+    },
+    {
+      "index": 6,
+      "name": "squat",
+      "file": "frames/06_squat.png",
+      "sheetX": 255,
+      "durationMs": 195,
+      "pebbleOnGround": true,
+      "note": "Squats. Body drops 3px, knees bend out."
+    },
+    {
+      "index": 7,
+      "name": "reach",
+      "file": "frames/07_reach.png",
+      "sheetX": 306,
+      "durationMs": 300,
+      "pebbleOnGround": true,
+      "note": "Deep squat, both arms swing forward and down (seen from behind, they tuck in toward the body)."
+    },
+    {
+      "index": 8,
+      "name": "grab",
+      "file": "frames/08_grab.png",
+      "sheetX": 357,
+      "durationMs": 450,
+      "pebbleOnGround": false,
+      "note": "Hands close on the pebble. The pebble leaves the ground at the start of this frame."
+    },
+    {
+      "index": 9,
+      "name": "rise",
+      "file": "frames/09_rise.png",
+      "sheetX": 408,
+      "durationMs": 360,
+      "pebbleOnGround": false,
+      "note": "Rises, holding the pebble in front (hidden by the body)."
+    },
+    {
+      "index": 10,
+      "name": "hold_back",
+      "file": "frames/10_hold_back.png",
+      "sheetX": 459,
+      "durationMs": 445,
+      "pebbleOnGround": false,
+      "note": "Standing, still facing away, pebble held in front."
+    },
+    {
+      "index": 11,
+      "name": "turn_back_135",
+      "file": "frames/11_turn_back_135.png",
+      "sheetX": 510,
+      "durationMs": 65,
+      "pebbleOnGround": false,
+      "note": "Turning back to you. PLACEHOLDER: the held pebble is not visible in turn frames."
+    },
+    {
+      "index": 12,
+      "name": "turn_back_90",
+      "file": "frames/12_turn_back_90.png",
+      "sheetX": 561,
+      "durationMs": 65,
+      "pebbleOnGround": false,
+      "note": "Turning back: side. PLACEHOLDER: held pebble missing."
+    },
+    {
+      "index": 13,
+      "name": "turn_back_45",
+      "file": "frames/13_turn_back_45.png",
+      "sheetX": 612,
+      "durationMs": 65,
+      "pebbleOnGround": false,
+      "note": "Turning back: 3/4. PLACEHOLDER: held pebble missing."
+    },
+    {
+      "index": 14,
+      "name": "show_1",
+      "file": "frames/14_show_1.png",
+      "sheetX": 663,
+      "durationMs": 600,
+      "pebbleOnGround": false,
+      "note": "Facing you, holding the pebble up on its right hand. (Talks about it here; this pose loops while it talks.)"
+    },
+    {
+      "index": 15,
+      "name": "show_2",
+      "file": "frames/15_show_2.png",
+      "sheetX": 714,
+      "durationMs": 600,
+      "pebbleOnGround": false,
+      "note": "Same, breathing frame (arms lift 1px)."
+    },
+    {
+      "index": 16,
+      "name": "lift_to_head",
+      "file": "frames/16_lift_to_head.png",
+      "sheetX": 765,
+      "durationMs": 740,
+      "pebbleOnGround": false,
+      "note": "Lifts the pebble onto the top of its head."
+    },
+    {
+      "index": 17,
+      "name": "carry_1",
+      "file": "frames/17_carry_1.png",
+      "sheetX": 816,
+      "durationMs": 600,
+      "pebbleOnGround": false,
+      "note": "Idle with the pebble riding on its head (the carry state)."
+    },
+    {
+      "index": 18,
+      "name": "carry_2",
+      "file": "frames/18_carry_2.png",
+      "sheetX": 867,
+      "durationMs": 600,
+      "pebbleOnGround": false,
+      "note": "Idle breathing frame, pebble on head."
+    }
+  ]
+}

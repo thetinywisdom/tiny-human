@@ -39,6 +39,14 @@ A **5×15 pixel mirror of the user**, not a needy pet.
 - **Special kinds of entry** sit alongside the daily one: the **pebble** (something that's bugging you, carried until done or let go), the **neighbor prompt** (grows a flower) and the **time capsule** (a letter to future you).
 - In onboarding, the pebble is just the first taste of talking to the cloud. **It is not the main journaling act.**
 
+### How Tiny You grows (never needs you, never goes backwards)
+1. **Keepsakes in the clearing.** When you share a small good thing, you can tag it with a tiny icon (coffee, cat, rain, book…). It appears in the clearing, or Tiny You carries it around for a while. The clearing slowly fills with your life.
+2. **It learns your words.** It hums things you wrote, names a star after your cat, says *"like your lunch outside"* weeks later. Only for entries you've said it may bring up; by default it doesn't.
+3. **New habits from time together.** After some visits it starts humming; later it lies on its back watching the sky; later it makes tea when you sit. Driven by visits, never by how much you wrote, and never announced as an unlock.
+4. **Grooming without words.** Stroke Tiny You with your finger and it reacts with different expressions (art prepared by Brian). A way to show up on days with nothing to say.
+
+**Not doing:** no fluffiness or size growth, no mood-tinted "weather" on the character, no meters (hunger, energy), no growth from word counts, no visible levels or stages.
+
 ### Encouragement
 - **About what you wrote** (*"You've noticed a lot of small good things lately."*) and **that you came back** (*"Good to see you."*). Rare, specific and true.
 - **Never milestones or numbers:** no streaks, no counts, no "30 clouds!", no calendar grid with empty days.
@@ -383,6 +391,8 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 26 | Main journaling act | **Talking with Tiny You**, and it should feel like growing and tending it with no pressure. The pebble was only the onboarding example; it becomes one special kind of entry |
 | 27 | Mood-only days | Count as entries and appear in the sky as smaller clouds |
 | 28 | Encouragement | About what you wrote, and that you came back. **Never milestones or numbers.** Showing up is enough; little progress is better than none |
+| 29 | How Tiny You grows | Keepsakes in the clearing, learning your words (opt-in per entry), new habits from time together, grooming. **Not** size growth, mood weather, meters or levels |
+| 30 | Grooming expressions | Brian has prepared the expression art; use it rather than drawing new faces |
 
 ---
 

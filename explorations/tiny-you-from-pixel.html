@@ -108,12 +108,13 @@ function sdf(x, y, z){
   if (!BUTT.length) return d;
   // the two cheeks meet each other with a tight blend (keeps the little crease)...
   let butt = 1e9;
-  for (const [bx, by, bz, [rx, ry, rz]] of BUTT){
-    const di = (Math.hypot((x - bx) / rx, (y - by) / ry, (z - bz) / rz) - 1) * Math.min(rx, ry, rz), k = 0.035, h = Math.max(k - Math.abs(butt - di), 0);
+  for (const [bx, by, bz, [rx, ry, rz], tilt] of BUTT){
+    const cy = y - by, cz = z - bz, c = Math.cos(tilt), s = Math.sin(tilt), ly = cy * c - cz * s, lz = cy * s + cz * c;
+    const di = (Math.hypot((x - bx) / rx, ly / ry, lz / rz) - 1) * Math.min(rx, ry, rz), k = 0.035, h = Math.max(k - Math.abs(butt - di), 0);
     butt = Math.min(butt, di) - h * h * 0.25 / k;
   }
   // ...and the butt flows into the body with a wide, soft blend, so it reads as one shape
-  const K = 0.28, h = Math.max(K - Math.abs(d - butt), 0);
+  const K = 0.22, h = Math.max(K - Math.abs(d - butt), 0);
   return Math.min(d, butt) - h * h * 0.25 / K;
 }
 function grad(x, y, z, e = 0.01){ return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); }
@@ -173,10 +174,10 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
 { // cheeks sit low on the back, between the legs, just behind the body's back surface
   // two wide, flattish cheeks that together span the base from end to end, popping out only a little
-  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.17;
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.24;
   let L = 9, R = -9; for (let x = -2.5; x <= 2.5; x += 0.005) if (d2(x, by) < -0.04){ L = Math.min(L, x); R = Math.max(R, x); }
-  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.5, t = thick(-d2(mid, by + 0.1));
-  BUTT = [[mid - half * 0.52, by, -(t * 0.8), [rx, 0.28, 0.21]], [mid + half * 0.52, by, -(t * 0.8), [rx, 0.28, 0.21]]];
+  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.47, t = thick(-d2(mid, by + 0.05));
+  BUTT = [[mid - half * 0.5, by, -(t * 0.78), [rx, 0.24, 0.3], -0.3], [mid + half * 0.5, by, -(t * 0.78), [rx, 0.24, 0.3], -0.3]];
 }
 const BODY_GEO = bodyGeometry(96);
 

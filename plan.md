@@ -194,7 +194,17 @@ Real weather and season choose the outfit (the existing `rainy` and `summer` spr
 - Seasons follow the real calendar.
 - Nothing ever decays. Someone back after six months finds everything as they left it, plus the current season.
 
-### 6.4 Example sessions (design tests)
+### 6.4 In the prototype
+Use **☀ Next visit** (top right) to come back after 1 day, 3 days, 5 weeks or 3 months, at any time of day, and optionally force the event. Starting it before finishing onboarding skips straight to an example clearing.
+
+| Time of day | What the cloud is doing when you arrive |
+|---|---|
+| Morning | Stretching (arms up, eyes closed) |
+| Afternoon | Pottering around the clearing on its own |
+| Evening | Sitting under the tree on the left |
+| Late night | Sitting, eyes closed, little z's; *"Can't sleep either? Sit with me."* |
+
+### 6.5 Example sessions (design tests)
 1. **Commuter, 30 seconds:** stretch, wave, nothing happens, closes. That should feel like enough.
 2. **Rough evening, 2 minutes:** writes a pebble, sits, finds a slip, keeps it.
 3. **3am, can't sleep:** the character is sleepy and they just sit together. No prompts.
@@ -351,6 +361,11 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 18 | Conversation order in Beat 2 | Pick the pebble up first, then talk about it while holding it; it goes onto the head after the user answers |
 | 19 | Delivery Guy | A **peach-coloured cloud with a blue cap** from the same sheet, so he matches Tiny You and has every animation. Letters are passed hand to hand |
 | 20 | Movement rules | Steps follow distance walked (no sliding); the cloud turns through the in-between directions; it turns back to face you about 0.7 s after stopping; world objects in front of the cloud are drawn over it |
+| 21 | Neighbor looks | Neighbors are **clouds in their own colour with one small accessory** each (Salaryman: cocoa + tie; Grandpa: silver + glasses; Schoolgirl: strawberry + bow; couple: sand / lemon + flower; siblings: mint + cap / lavender + bow; Grandma: lilac + bun and glasses; Police: slate + cap and badge; Backpacker: matcha + backpack; Rainy-day: teal + umbrella; Schoolboy: lime + headphones) |
+| 22 | Late at night | Nothing happens except the capsule if it's due: the cloud is sleepy and you just sit together |
+| 23 | Neighbor walk-by | A neighbor is on screen about 14 s (walks in, pauses about 5 s away from you, walks on). If you don't tap, they just leave. The first one gets a soft hint: *"Someone's passing by…"* |
+| 24 | Flowers | Planted next to the cloud on the reply's last line; tap one to see your answer, the story it came from and a link to the full blog post |
+| 25 | Slips | Six slips rotate; each visit finds at most one. After two weeks or more away, the visit's event is a slip |
 
 ---
 
@@ -373,4 +388,5 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 4. ✅ 33 launch stories drafted (`content/neighbor-stories-launch.md`). **Brian to review**, especially the N8-02 flag.
 5. ⬜ Draw Batch 1 assets
 6. ✅ Playable web prototype of the onboarding, placeholder art (`prototype/index.html`). **Brian to playtest** pacing, bubble length and the white-void opening.
+6b. ✅ Day 2+ in the prototype: return visits (☀ Next visit), arrival by time away, time of day, one event per visit, neighbors with all 33 stories, flowers, slips, the capsule return and the one-week pebble check-in.
 7. ⬜ Copy pass: every character line, slip text, and skip / reply lines

@@ -33,7 +33,7 @@ body{margin:0;background:var(--void);color:var(--ink);font-family:var(--font-pix
 #replay{right:max(16px,env(safe-area-inset-right,0px));background:transparent;border:2px solid var(--paper-line);color:var(--ink-soft);font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
 #replay:hover,#replay:focus-visible{border-color:var(--ink);color:var(--ink);outline:none}
 
-#hint{position:fixed;left:0;right:0;top:calc(44px + env(safe-area-inset-top,0px));text-align:center;font-size:16px;color:var(--ink-soft);pointer-events:none;z-index:4;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));transition:opacity .5s}
+#hint{position:fixed;left:0;right:0;top:calc(80px + env(safe-area-inset-top,0px));text-align:center;font-size:16px;color:var(--ink-soft);pointer-events:none;z-index:4;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));transition:opacity .5s}
 #hint.show{animation:breathe 2.4s ease-in-out infinite}
 #hint button{pointer-events:auto;margin-top:10px}
 @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
@@ -47,6 +47,20 @@ body{margin:0;background:var(--void);color:var(--ink);font-family:var(--font-pix
 .bubble.below::after{bottom:auto;top:-10px;border-top:0;border-bottom:9px solid #fffdf8}
 #sound{right:calc(max(16px,env(safe-area-inset-right,0px)) + 84px);background:transparent;border:2px solid var(--paper-line);color:var(--ink-soft);font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
 #sound:hover,#sound:focus-visible{border-color:var(--ink);color:var(--ink);outline:none}
+#visitBtn{right:max(16px,env(safe-area-inset-right,0px));top:calc(42px + env(safe-area-inset-top,0px));background:var(--paper);border:2px solid var(--ink);color:var(--ink);font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
+#visitBtn:hover,#visitBtn:focus-visible{background:var(--gold);outline:none}
+#fade{position:fixed;inset:0;z-index:12;background:#fffdf8;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;color:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));transition:opacity .7s;pointer-events:none}
+.field-label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;border:2px solid var(--ink);padding:5px 10px;font-size:14px;cursor:pointer;background:#fff}
+.chip input:checked+span{background:var(--gold)}
+.chip input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.card a{color:var(--rose)}
+body[data-tod=night] #beat{color:#dfe5ff;opacity:.9}
+body[data-tod=night] #replay,body[data-tod=night] #sound{color:#dfe5ff;border-color:rgba(223,229,255,.45)}
+body[data-tod=night] #hint{color:#dfe5ff}
 .who{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--rose);margin-bottom:4px}
 .more{position:absolute;right:10px;bottom:6px;font-size:13px;animation:breathe 1s steps(2) infinite}
 .choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -97,6 +111,8 @@ body{margin:0;background:var(--void);color:var(--ink);font-family:var(--font-pix
 <div id="beat" class="chrome"></div>
 <button id="replay" class="chrome" type="button">↺ Replay</button>
 <button id="sound" class="chrome" type="button">♪ Sound on</button>
+<button id="visitBtn" class="chrome" type="button">☀ Next visit</button>
+<div id="fade" hidden></div>
 <div id="hint" hidden></div>
 <div id="catcher" hidden></div>
 <div id="bubble" class="bubble" hidden><div class="who" id="who"></div><div id="txt"></div><div class="choices" id="choices"></div><div class="more" id="more">▼</div></div>
@@ -289,6 +305,7 @@ function cloudFrame(e, now) {
   if (e.face !== 0) return {fr: (e.hold && e.face === 180) ? B_HOLD : CF.turn.f[e.face / 45], face: e.face};
   const since = now - (e.poseAt || -1e9); // pass through a squat when sitting down or standing up
   if (since < 200 && (SEATED.includes(e.pose) !== SEATED.includes(e.prevPose))) return {fr: SQUAT, face: 0};
+  if (e.pose === 'sleepy') return {fr: pickFrame(CF.sleepy, now), face: 0};
   if (e.pose === 'sit') return {fr: pickFrame(CF.sit, now), face: 0};
   if (e.pose === 'sitUp') return {fr: pickFrame(CF.sitUp, now), face: 0};
   if (e.pose === 'reach') return {fr: REACH, face: 0, flip: e.reachFlip, tip: true};
@@ -326,7 +343,7 @@ function hatPixels(fr, face) { // the Delivery Guy's cap
 }
 function makeEnt(o) {
   return Object.assign({x: 0, y: 0, pose: 'idle', face: 0, faceTarget: 0, faceAcc: 65, faceHold: false, stillT: 0, dir: 0, moving: false, walkDist: 0, path: null,
-    alpha: 1, visible: true, pal: 'blue', hat: false, carry: null, hold: null, mark: null, gesture: null, reachFlip: false}, o);
+    alpha: 1, visible: true, pal: 'blue', hat: false, acc: null, voice: 520, headroom: 15, carry: null, hold: null, mark: null, gesture: null, reachFlip: false}, o);
 }
 // `end` runs in the same frame the gesture finishes, so what it holds or carries never flickers
 function gest(name, loops = 1, flip = false, e = player, end = null) { return new Promise(r => { e.gesture = {name, t: 0, total: CF[name].d * loops, flip, r, end}; }); }
@@ -376,6 +393,7 @@ function drawCloudEnt(e, now) {
   }
   if (f.tip && e.hold) for (const [x, y, c] of itemAt(e.hold, REACH_TIP[0] + 4, REACH_TIP[1] + 1)) put(x, y, ITEM_PAL[c]);
   if (e.hat) for (const [x, y, c] of hatPixels(fr, f.face)) put(x, y, ITEM_PAL[c]);
+  if (e.acc) { const A = analyse(fr); for (const a of e.acc) for (const [x, y, c] of ACC[a](fr, f.face, A, pal)) put(x, y, c); }
   if (e.mark === '!') {
     const top = Math.min(...fr.map(p => p[1]));
     for (let i = 0; i < 4; i++) { put(26, top - 8 + i, '#2b2622'); put(27, top - 8 + i, '#2b2622'); }
@@ -428,7 +446,8 @@ let state = {};
 
 function reset() {
   player = makeEnt({x: LW * .5, y: LH * .55, alpha: 0});
-  courier = makeEnt({x: LW + 16, y: LH * .55, pal: 'peach', hat: true, visible: false});
+  courier = makeEnt({x: LW + 16, y: LH * .55, pal: 'peach', hat: true, visible: false, voice: 330, headroom: 17});
+  neighbors = []; tod = 'afternoon'; document.body.dataset.tod = '';
   pebble = {fx: .76, fy: .74, visible: false};
   envelope = {fx: .24, fy: .7, visible: false};
   mailbox = {fx: .86, fy: .4, visible: false, t: 0, flag: false};
@@ -509,7 +528,7 @@ function blip(freq) {
 }
 soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? '♪ Sound on' : '♪ Sound off'; initAudio(); });
 
-const speakerOf = who => who === 'Delivery Guy' ? courier : player;
+const speakerOf = who => who === 'Delivery Guy' ? courier : (who && neighbors.find(n => n.name === who)) || player;
 const VOICE = {player: 520, courier: 330};
 function openSay(text, who, options, resolve, reply) {
   choicesEl.innerHTML = ''; whoEl.textContent = who; whoEl.hidden = !who;
@@ -537,7 +556,7 @@ function classifyReply(text) {
   if (UNSURE.includes(t) || UNSURE.includes(core) || UNSURE.includes(squash) || /^h+m+$|^u+m+$/.test(core)) return 'unsure';
   return 'real';
 }
-function ask(text, opts) { return new Promise(resolve => openSay(text, '', null, resolve, opts)); }
+function ask(text, opts, who = '') { return new Promise(resolve => openSay(text, who, null, resolve, opts)); }
 function showReply(st) {
   const o = st.reply;
   replyText.value = ''; replyText.placeholder = o.placeholder || ''; replyText.maxLength = o.max || 140; replyText.rows = o.rows || 2;
@@ -583,7 +602,7 @@ function tickSay(dt) {
   st.acc += dt;
   while (st.acc > 32 && st.i < st.text.length && st.pause <= 0) {
     const ch = st.text[st.i]; st.i++; st.acc -= 32;
-    if (/[a-z0-9]/i.test(ch) && st.i % 2) blip(st.speaker === courier ? VOICE.courier : VOICE.player);
+    if (/[a-z0-9]/i.test(ch) && st.i % 2) blip(st.speaker.voice || VOICE.player);
     const next = st.text[st.i];
     if (ch === '…') st.pause = 420;
     else if ('.?!'.includes(ch) && (next === ' ' || next === undefined)) st.pause = 300;
@@ -598,7 +617,7 @@ function placeBubble() {
   if (!sayState || bubbleEl.hidden) return;
   const sp = sayState.speaker, vw = innerWidth, vh = innerHeight;
   const bw = bubbleEl.offsetWidth, bh = bubbleEl.offsetHeight;
-  const sx = sp.x * S, headY = (sp.y - (sp.hat ? 17 : 15) - cam.y) * S, footY = (sp.y - cam.y) * S;
+  const sx = sp.x * S, headY = (sp.y - (sp.headroom || 15) - cam.y) * S, footY = (sp.y - cam.y) * S;
   let above = true, top = headY - bh - 16;
   if (headY > vh) { top = vh - bh - 30; } // speaker is below the screen (we're looking at the sky)
   else if (top < 40) { above = false; top = footY + 14; }
@@ -628,11 +647,12 @@ function openCard(html, wire) {
 const fmt = d => d.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
 const sig = () => state.name || 'you';
 
-function slipCard() {
+function slipCard(slip = null, no = 1) {
+  slip = slip || {title: 'Official Permission to Rest', body: 'The bearer is hereby allowed to rest today. Nothing needs to be finished first. Nothing needs to be earned.'};
   return openCard(`<div class="card slip" role="dialog" aria-label="Permission slip"><div class="inner">
-      <div class="eyebrow">Permission slip · No. 001</div>
-      <div class="title">Official Permission to Rest</div>
-      <p>The bearer is hereby allowed to rest today. Nothing needs to be finished first. Nothing needs to be earned.</p>
+      <div class="eyebrow">Permission slip · No. ${String(no).padStart(3, '0')}</div>
+      <div class="title">${esc(slip.title)}</div>
+      <p>${esc(slip.body)}</p>
       <div class="stamp">VALID ON ORDINARY DAYS</div>
       <div class="from">Your friend, The Tiny Wisdom</div></div>
       <div class="row" style="justify-content:center"><button class="btn primary" id="keep" type="button">Keep</button></div>
@@ -687,8 +707,8 @@ function endCard(secs) {
   return openCard(`<div class="card" role="dialog" aria-label="End of onboarding">
       <div class="eyebrow">Prototype</div><h2>That's the whole onboarding.</h2>
       <p class="small">This run took <b>${mm}:${ss}</b> (target 3–4 min).<br>Keep exploring: drag to walk, tap the grass to sit or stand, tap yourself to check on your pebble, flick up for the sky.</p>
-      <div class="row"><button class="btn ghost" id="again" type="button">Replay</button><button class="btn primary" id="ok" type="button">Keep exploring</button></div>
-    </div>`, (m, close) => { m.querySelector('#ok').addEventListener('click', () => close('stay')); m.querySelector('#again').addEventListener('click', () => close('replay')); });
+      <div class="row"><button class="btn ghost" id="again" type="button">Replay</button><button class="btn" id="ok" type="button">Keep exploring</button><button class="btn primary" id="next" type="button">Come back tomorrow →</button></div>
+    </div>`, (m, close) => { m.querySelector('#ok').addEventListener('click', () => close('stay')); m.querySelector('#again').addEventListener('click', () => close('replay')); m.querySelector('#next').addEventListener('click', () => close('visit')); });
 }
 
 // ---------- world props helpers ----------
@@ -717,7 +737,7 @@ const TREE_SPOTS = [[.12,.14,0],[.38,.1,1],[.64,.13,0],[.9,.15,1],[.06,.46,1],[.
 
 // ---------- update ----------
 let last = performance.now();
-const ents = () => [player, courier];
+const ents = () => [player, courier, ...neighbors];
 function update(dt) {
   // timers & conditions
   for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const t = timers.splice(i, 1)[0]; t.r(); } }
@@ -740,6 +760,7 @@ function update(dt) {
     if (keys.has('arrowup') || keys.has('w')) vy -= 6; if (keys.has('arrowdown') || keys.has('s')) vy += 6;
     const mag = Math.hypot(vx, vy);
     if (mag > 1.2) {
+      if (player.wander || player.path) { player.wander = false; stopWalk(player); }
       const sp = WALK_SPEED * Math.min(1, mag / 6) * dt / 1000;
       if (SEATED.includes(player.pose)) player.pose = 'idle';
       moveEnt(player, vx / mag * sp, vy / mag * sp);
@@ -763,6 +784,8 @@ function update(dt) {
   }
   if (player.alpha < 1) player.alpha = Math.min(1, player.alpha + dt / 900);
   for (const t of trees) t.t += dt;
+  for (const f of state.flowers || []) f.t += dt;
+  if (player.pose === 'sleepy' && !sayState) { player.zT = (player.zT || 0) + dt; if (player.zT > 1500) { player.zT = 0; effects.push({kind: 'z', x: player.x + 6, y: player.y - 14, t: 0, dur: 2200}); } }
   if (mailbox.visible) mailbox.t += dt;
   for (const c of clouds) { c.born += dt; c.drift += dt / 4000; }
   for (const p of prints) p.age += dt;
@@ -799,7 +822,7 @@ function render(now) {
   const oy = -cam.y; // world -> screen y offset
   if (cam.y < 0) { // sky band (world y in [-LH, 0))
     const top = -LH + oy;
-    const bands = ['#cfe6f2', '#d8ebf5', '#e2f0f7', '#ecf5fa'];
+    const bands = TOD[tod].sky;
     for (let i = 0; i < 4; i++) {
       g.fillStyle = skyMix > 0 ? mix('#ffffff', bands[i], skyMix) : '#ffffff';
       g.fillRect(0, Math.floor(top + i * LH / 4), LW, Math.ceil(LH / 4) + 1);
@@ -811,6 +834,7 @@ function render(now) {
         g.fillStyle = mix('#ffffff', '#6fa56a', Math.max(.2, skyMix)); g.fillRect(x, Math.round(oy) - 3, 1, 3);
       }
     }
+    if (tod === 'night') for (let i = 0; i < 40; i++) { const sx = hash(i, 3) % LW, sy = hash(i, 9) % Math.floor(LH * .8); if ((Math.floor(now / 700) + i) % 5) { g.fillStyle = '#fff9e0'; g.fillRect(sx, Math.round(top + sy), 1, 1); } }
     for (const s of stars) {
       const p = starPos(s); const tw = Math.floor(now / 500) % 2;
       blit(STAR, STAR_PAL, p.x, p.y + oy + 3, false);
@@ -836,11 +860,13 @@ function render(now) {
   if (envelope.visible) { const p = P(envelope); ds.push({y: p.y, f: () => { shadow(p.x, p.y + oy, 3); blit(ENVELOPE, ENV_PAL, p.x, p.y + oy, false); glint(p.x + 3, p.y + oy - 5, now, '#ffffff'); }}); }
   if (mailbox.visible) { const p = P(mailbox); ds.push({y: p.y, f: () => drawMailbox(p.x, p.y + oy)}); }
   for (const t of trees) { const p = {x: t.fx * LW, y: t.fy * LH}; ds.push({y: p.y, f: () => drawTree(t, p.x, p.y + oy)}); }
+  for (const fl of state.flowers || []) ds.push({y: fl.y, f: () => drawFlower(fl, fl.x, Math.round(fl.y + oy))});
   ds.sort((a, b) => a.y - b.y);
   for (const d of ds) if (d.y <= player.y) d.f();
   g = gB; g.clearRect(0, 0, LW, LH);
   for (const d of ds) if (d.y > player.y) d.f();
   for (const e of effects) {
+    if (e.kind === 'z') { const k = e.t / e.dur, x = Math.round(e.x + Math.sin(k * 6) * 2), y = Math.round(e.y + oy - k * 10); g.fillStyle = `rgba(230,236,255,${1 - k})`; for (const [a, b] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]]) g.fillRect(x + a, y + b, 1, 1); }
     if (e.kind === 'puff') { const k = e.t / e.dur; pxCircle(e.x, e.y + oy, Math.round(1 + k * 5), `rgba(255,255,255,${1 - k})`); }
   }
   if (orb) {
@@ -862,6 +888,7 @@ function render(now) {
   ctx.drawImage(off, 0, 0, LW, LH, 0, 0, LW * S * DPR, LH * S * DPR);
   for (const e of ents().slice().sort((a, b) => a.y - b.y)) drawCloudEnt(e, now);
   ctx.drawImage(off2, 0, 0, LW, LH, 0, 0, LW * S * DPR, LH * S * DPR);
+  if (TOD[tod].tint) { const gy = Math.max(0, Math.round(-cam.y * S * DPR)); ctx.fillStyle = TOD[tod].tint; ctx.fillRect(0, gy, cv.width, cv.height - gy); }
 }
 function mix(a, b, k) {
   const pa = [1,3,5].map(i => parseInt(a.substr(i, 2), 16)), pb = [1,3,5].map(i => parseInt(b.substr(i, 2), 16));
@@ -1037,6 +1064,7 @@ async function run() {
       if (w === 'Write a letter') { cap = await capsuleCard(); G(); }
       if (cap) {
         const si = stars.length; stars.push({fx: [.62, .3, .82][si % 3], fy: [.4, .5, .45][si % 3], date: cap.date, exact: cap.exact});
+        state.capsule = {text: cap.text, date: cap.date, exact: cap.exact, written: new Date()};
         player.hold = 'letter'; await wait(500); G();
         await handOver(player, courier, G); G();
         await gest('tuck_letter', 1, false, courier, e => { e.hold = null; e.carry = 'letter'; }); G();
@@ -1064,7 +1092,9 @@ async function run() {
     const secs = (performance.now() - state.start) / 1000;
     const r = await endCard(secs); G();
     if (r === 'replay') { run(); return; }
-    setBeat(0, 'Free roam'); control = true; allowSky = true; freeRoam = true;
+    afterOnboarding();
+    setBeat(0, 'Day 1 · free roam'); control = true; allowSky = true; freeRoam = true;
+    if (r === 'visit') openVisit();
   } catch (err) { if (err.message !== 'cancelled') console.error(err); }
 }
 // the tucked-away pebble leaves the belly as a little light and rises to become cloud `cl`
@@ -1085,6 +1115,9 @@ async function roamTap(w) {
     const c = hitCloud(w); if (c) { roamBusy = true; await memoryCard(c); roamBusy = false; }
     return;
   }
+  for (const n of neighbors) if (hitEnt(n, w)) { if (!neighborTapped) { neighborTapped = true; hideHint(); } return; }
+  if (envelope.visible && envelope.slip) { const p = P(envelope); if (Math.abs(w.x - p.x) < 9 && Math.abs(w.y - (p.y - 2)) < 9) { openEnvelope(); return; } }
+  { const fl = (state.flowers || []).find(f => Math.abs(w.x - f.x) <= 3 && w.y <= f.y + 1 && w.y >= f.y - 7); if (fl) { roamBusy = true; await flowerCard(fl); roamBusy = false; return; } }
   if (mailbox.visible) { const p = P(mailbox); if (Math.abs(w.x - p.x) < 5 && w.y < p.y + 2 && w.y > p.y - 10) { toast(stars.length ? 'Your letter is on its way.' : 'The mailbox. Letters to future you go here.'); return; } }
   if (Math.abs(w.x - player.x) < 13 && w.y < player.y + 2 && w.y > player.y - 15) {
     roamBusy = true; control = false;
@@ -1114,7 +1147,417 @@ async function roamTap(w) {
     }
     control = true; roamBusy = false; return;
   }
+  if (player.wander || player.path) { player.wander = false; stopWalk(player); }
   player.pose = SEATED.includes(player.pose) ? 'idle' : 'sit';
+}
+
+// ---------- Day 2+: coming back to the clearing ----------
+const STORIES = [{"id":"N1-01","cast":"Salaryman","tired":false,"title":"No retakes","topic":1,"topicName":"Nobody Knows What They're Doing","pillar":1,"source":{"title":"What the adults don't tell us about adulthood","url":"https://www.thetinywisdom.com/p/what-the-adults-dont-tell-us-about-adulthood"},"walkBy":"walks past reading a document, frowns, turns it upside down, frowns harder, keeps walking.","exit":"turns the document the right way up, nods like he totally meant to do that, walks off.\n\n---","hook":[{"who":null,"text":"When I was a kid, I thought adult me would have it all figured out. Funny, right?"}],"story":[{"who":null,"text":"In school, if you failed a test, you could retake it. Stuck on homework? Ask a friend."},{"who":null,"text":"Then I started working. No grades. No rankings. No way to know if I'm doing well or badly."},{"who":null,"text":"And one day it hit me: my teachers and parents were just as lost as I am."},{"who":null,"text":"They were just making it up too. Nobody told us that part."}],"wisdom":[{"who":null,"text":"Nobody knows what they're doing. Some of us just figure it out a little later."}],"prompt":[{"who":null,"text":"Is there one thing you're pretending to have figured out?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Ha. Me too. Well, that's two of us winging it."}],"skipped":[{"who":null,"text":"Fair. Some secrets stay in the briefcase."}]},{"id":"N1-02","cast":"Salaryman","tired":false,"title":"The cheerful manager","topic":1,"topicName":"Nobody Knows What They're Doing","pillar":1,"source":{"title":"Everybody struggles inside","url":"https://www.thetinywisdom.com/p/everybody-struggles-inside"},"walkBy":"walks by holding two coffee cups, looks at the second one, looks around for someone, keeps walking.","exit":"sets the second coffee down next to the character, gives a small awkward nod, walks off.\n\n---","hook":[{"who":null,"text":"I had a manager once who made the whole office feel lighter."}],"story":[{"who":null,"text":"Confident. Kind. Cracked jokes in every meeting. You could trust him almost instantly."},{"who":null,"text":"A few months in, he left. Weeks before, he told me why."},{"who":null,"text":"He'd been depressed. His family was going through a lot, thousands of miles away."},{"who":null,"text":"All those meetings, all those jokes… his mind was somewhere else the whole time."}],"wisdom":[{"who":null,"text":"The person who looks like they have it all together might be barely holding on."}],"prompt":[{"who":null,"text":"Is there someone you could ask, \"How are you, really?\""}],"skipLabel":"skip","answered":[{"who":null,"text":"It might feel corny. Ask anyway. It matters more than you think."}],"skipped":[{"who":null,"text":"That's okay. And hey, how are you, really? No need to answer. Just checking."}]},{"id":"N1-03","cast":"Salaryman","tired":false,"title":"What if they find out?","topic":1,"topicName":"Nobody Knows What They're Doing","pillar":1,"source":{"title":"What if they find out?","url":"https://www.thetinywisdom.com/p/what-if-they-find-out"},"walkBy":"paces back and forth, mouthing words like he's rehearsing a speech, stops, starts over.","exit":"takes a deep breath, straightens his tie, walks off a little taller than he came in.\n\n---","hook":[{"who":null,"text":"I have a meeting later. I'm supposed to speak up. Can I tell you what goes on in my head?"}],"story":[{"who":null,"text":"Every time I speak up or hand in my work, a little voice asks the same question:"},{"who":null,"text":"\"What if they realise you don't actually know what you're doing?\""},{"who":null,"text":"I picture them seeing right through me. Everything I've built just… crumbling."},{"who":null,"text":"But the more people I talk to, the more I notice: most of us are just buying time."}],"wisdom":[{"who":null,"text":"Confident people don't know everything. They've just made peace with not knowing."}],"prompt":[{"who":null,"text":"Is there one thing you could admit you're still learning?"}],"skipLabel":"skip","answered":[{"who":null,"text":"See? Nothing crumbled. Still standing."}],"skipped":[{"who":null,"text":"That's fine. Doubting yourself and doing it anyway counts too."}]},{"id":"N2-01","cast":"Grandpa","tired":false,"title":"Not yet my season","topic":2,"topicName":"Dreams Take Detours","pillar":2,"source":{"title":"When flowers bloom","url":"https://www.thetinywisdom.com/p/when-flowers-bloom-100"},"walkBy":"walks slowly, stops to look closely at a patch of grass, bends down a little, smiles, keeps walking.","exit":"pats the new grass gently, straightens up slowly (one hand on his back), wanders off.\n\n---","hook":[{"who":null,"text":"Spring's a funny time. Everything's blooming, and some of us are still just buds."}],"story":[{"who":null,"text":"For years I watched everyone around me bloom while I stood on the sidelines."},{"who":null,"text":"I kept asking, \"Will I ever be like them?\" The answer took me a long time to learn."},{"who":null,"text":"It wasn't my season yet. Violets open in spring. Roses wait for summer."},{"who":null,"text":"And azaleas? They wait even longer. You can't force a flower open before it's ready."}],"wisdom":[{"who":null,"text":"Just enough water, just enough sun. Not too much, not too little. Then wait."}],"prompt":[{"who":null,"text":"What's one thing that's taking longer than you hoped?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Then it's just not its season yet. Keep watering it."}],"skipped":[{"who":null,"text":"That's alright. Buds don't need to explain themselves."}]},{"id":"N2-02","cast":"Grandpa","tired":false,"title":"The scenic route","topic":2,"topicName":"Dreams Take Detours","pillar":2,"source":{"title":"Dreams do come true","url":"https://www.thetinywisdom.com/p/dreams-do-come-true"},"walkBy":"walks by humming and air-strumming a guitar that isn't there, notices the character, stops, a little embarrassed.","exit":"goes back to air-strumming, louder this time, and walks off humming.\n\n---","hook":[{"who":null,"text":"You caught me. I bought myself a toy guitar last week. Want to know why?"}],"story":[{"who":null,"text":"When I was eleven, I could only play one at my friend's house after school. I dreamed of having my own."},{"who":null,"text":"Later, my friends went to study overseas. I waved them off at the airport and went to the local school."},{"who":null,"text":"Years after that, I ended up living abroad for almost ten years. Not as a student, but working."},{"who":null,"text":"And that guitar? I finally bought it, decades late. For the eleven-year-old me."}],"wisdom":[{"who":null,"text":"Dreams come true. Just rarely in a straight line, and almost never on time."}],"prompt":[{"who":null,"text":"Is there a dream that might just be taking the scenic route?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Hold on to it loosely. It might come through a side door."}],"skipped":[{"who":null,"text":"That's fine. Some dreams like to stay quiet for a while."}]},{"id":"N2-03","cast":"Grandpa","tired":false,"title":"Ninety-nine letters","topic":2,"topicName":"Dreams Take Detours","pillar":2,"source":{"title":"Don't give up too soon","url":"https://www.thetinywisdom.com/p/dont-give-up-too-soon"},"walkBy":"walks by with a small stack of letters tied with string, counts them under his breath, loses count, smiles, keeps walking.","exit":"tucks the letters under his arm and walks off slowly toward the mailbox, nods at it like an old friend.\n\n---","hook":[{"who":null,"text":"I used to think people who reached their dreams had something special. Something I didn't."}],"story":[{"who":null,"text":"Whenever things got hard, I'd stop. Then I'd blame my tools, my family, my genes. Anything but me."},{"who":null,"text":"Then I started writing one small letter, every single week. Some were good. Most were not."},{"who":null,"text":"It felt like nothing. Just one letter at a time."},{"who":null,"text":"Three years later I looked up and counted. Ninety-nine of them."}],"wisdom":[{"who":null,"text":"Behind every extraordinary story are countless ordinary days."}],"prompt":[{"who":null,"text":"What's one small thing you could do again tomorrow, even if it's boring?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. Do it badly if you have to. Just come back to it."}],"skipped":[{"who":null,"text":"That's alright. Staying a little longer counts too."}]},{"id":"N3-01","cast":"Schoolgirl","tired":false,"title":"The empty notebooks","topic":3,"topicName":"Push Through the Cringe","pillar":3,"source":{"title":"You will look dumb when you try your best","url":"https://www.thetinywisdom.com/p/you-will-look-dumb-when-you-try-your-best"},"walkBy":"walks slowly with a notebook hugged to her chest, stops, opens it, closes it again, keeps walking.","exit":"opens the notebook, scribbles something, hops a little and walks off.\n\n---","hook":[{"who":null,"text":"Can I tell you something kind of embarrassing?"}],"story":[{"who":null,"text":"I love buying notebooks. Like, I have so many."},{"who":null,"text":"But I only ever write my name on the first page… then I feel weird and close it forever."},{"who":null,"text":"I kept thinking, \"What if someone reads it? I'd look so dumb.\""},{"who":null,"text":"So all my notebooks are perfect. And completely empty."}],"wisdom":[{"who":null,"text":"I'm starting to think looking dumb is just what trying looks like from the outside."}],"prompt":[{"who":null,"text":"Is there one clumsy little thing you could try today?"}],"skipLabel":"not today","answered":[{"who":null,"text":"Ooh. Okay. I'm gonna write one messy page tonight. Deal?"}],"skipped":[{"who":null,"text":"That's okay. Some days the notebook stays closed."}]},{"id":"N3-02","cast":"Schoolgirl","tired":false,"title":"Someone else's shoes","topic":3,"topicName":"Push Through the Cringe","pillar":3,"source":{"title":"The discomfort of every beginning","url":"https://www.thetinywisdom.com/p/the-discomfort-of-every-beginning"},"walkBy":"walks by with a violin case almost as big as her, adjusts the strap, it slips, adjusts it again.","exit":"sits on the grass, plays three squeaky notes, winces, laughs, packs up and walks off.\n\n---","hook":[{"who":null,"text":"Okay, I started violin lessons. And it feels so fake. Is that normal?"}],"story":[{"who":null,"text":"Every time I pick it up, I feel like an actor pretending to be a \"real\" violinist."},{"who":null,"text":"It's like wearing someone else's shoes. They don't fit right. I keep tripping."},{"who":null,"text":"My teacher said it's like writing with your other hand. Of course it feels weird."},{"who":null,"text":"My brain just hasn't connected the dots yet. That's all it is."}],"wisdom":[{"who":null,"text":"Feeling like you're acting isn't being fake. It's what learning feels like."}],"prompt":[{"who":null,"text":"Is there something you're new at that still feels a bit fake?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Then keep acting. One day it'll just feel like you."}],"skipped":[{"who":null,"text":"That's okay. You're allowed to just watch me be bad at violin."}]},{"id":"N3-03","cast":"Schoolgirl","tired":false,"title":"The club door","topic":3,"topicName":"Push Through the Cringe","pillar":3,"source":{"title":"I regret being afraid","url":"https://www.thetinywisdom.com/p/i-regret-being-afraid"},"walkBy":"walks by in sneakers with a water bottle, does a tiny stretch, looks proud of herself.","exit":"jogs off very slowly, waves without looking back, nearly trips, keeps going.\n\n---","hook":[{"who":null,"text":"I finally joined the running club! It only took me a whole year to walk through the door."}],"story":[{"who":null,"text":"Everyone there looked so fit and confident. I was sure they'd spot me as a beginner right away."},{"who":null,"text":"So I stood outside and watched. For months."},{"who":null,"text":"When I finally went in? Everyone was busy with their own laps. Nobody was watching me."},{"who":null,"text":"And the few who noticed actually helped me. I was fighting my own imagination the whole time."}],"wisdom":[{"who":null,"text":"The regret isn't being scared. It's letting the fear decide for you."}],"prompt":[{"who":null,"text":"Is there a door you've been standing outside of?"}],"skipLabel":"skip","answered":[{"who":null,"text":"You don't need to stop being scared first. Just walk in a little bit."}],"skipped":[{"who":null,"text":"That's okay. I stood outside for a whole year, remember?"}]},{"id":"N4-01","cast":"Salaryman","tired":true,"title":"Sunday nights","topic":4,"topicName":"Rest Is Not a Reward","pillar":4,"source":{"title":"The Sunday evening guilt of doing nothing","url":"https://www.thetinywisdom.com/p/the-sunday-evening-guilt-of-doing"},"walkBy":"walks slowly, loosens his tie, checks his watch, sighs, keeps walking.","exit":"takes his tie off, puts it in his pocket, sits under a tree for a moment, then wanders off.\n\n---","hook":[{"who":null,"text":"Is it Sunday? It always feels like Sunday evening somehow."}],"story":[{"who":null,"text":"For years I thought rest was something you earn. Finish the list, then you can sit down."},{"who":null,"text":"I'd sleep in on a weekend, take a walk, eat something nice. Nothing bad happened."},{"who":null,"text":"Then Sunday night came: \"What did you even do with 48 hours?\""},{"who":null,"text":"So I'd work till 3am to pay it back. Like rest was a debt."}],"wisdom":[{"who":null,"text":"Nobody asks if you were productive enough to deserve a glass of water. Rest is on that list too."}],"prompt":[{"who":null,"text":"What's one thing you'll let yourself not do today?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. It'll still be there tomorrow. You might not want it to be, but it will."}],"skipped":[{"who":null,"text":"Fair. Sitting here for a minute counts too."}]},{"id":"N4-02","cast":"Salaryman","tired":true,"title":"Surviving the week","topic":4,"topicName":"Rest Is Not a Reward","pillar":4,"source":{"title":"It's okay to just survive the week","url":"https://www.thetinywisdom.com/p/its-okay-to-just-survive-the-week"},"walkBy":"drags his briefcase along the grass, shoulders slumped, yawns mid-step.","exit":"sits on his briefcase for a moment, closes his eyes, then gets up and shuffles off.\n\n---","hook":[{"who":null,"text":"Is it Friday yet? Please say it's Friday."}],"story":[{"who":null,"text":"Monday to Friday feels like a lot. Everyone else seems to have a manual for life. I'm just trying not to fall apart."},{"who":null,"text":"Some mornings I think, \"I don't want to go out. I just want to sleep until the weekend.\""},{"who":null,"text":"We never say it out loud. But I think a lot of us feel it."},{"who":null,"text":"Then Friday comes, the clock runs out, and suddenly I can breathe again."}],"wisdom":[{"who":null,"text":"Give yourself credit for surviving yesterday. Even if you dragged yourself across the line."}],"prompt":[{"who":null,"text":"What's one thing you got through this week that deserves some credit?"}],"skipLabel":"skip","answered":[{"who":null,"text":"See? You're doing better than you think. I'm writing that down for me too."}],"skipped":[{"who":null,"text":"That's fine. Just focus on today. Next week can wait."}]},{"id":"N4-03","cast":"Salaryman","tired":true,"title":"Staring at the ceiling","topic":4,"topicName":"Rest Is Not a Reward","pillar":4,"source":{"title":"The forgotten art of doing nothing","url":"https://www.thetinywisdom.com/p/the-forgotten-art-of-doing-nothing"},"walkBy":"walks by scrolling his phone, stops, stares at it, sighs, slowly puts it in his pocket.","exit":"lies down on the grass with his hands behind his head, stays a moment, then gets up and wanders off without checking his phone.\n\n---","hook":[{"who":null,"text":"When was the last time you did absolutely nothing? I genuinely can't remember mine."}],"story":[{"who":null,"text":"The second it gets quiet, I pull out my phone. Every tiny gap in my day, filled with noise."},{"who":null,"text":"I don't even like what I'm scrolling. I think it's just… a shield against feeling lazy."},{"who":null,"text":"Last night I tried something. I put the phone down and just stared at the ceiling."},{"who":null,"text":"I heard the cicadas outside. The night bugs. I'd forgotten they were there."}],"wisdom":[{"who":null,"text":"Doing nothing isn't wasting time. It's how you finally hear the cicadas."}],"prompt":[{"who":null,"text":"Could you give yourself five minutes of nothing today? What would you listen for?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. Five minutes. No phone. Officially lazy."}],"skipped":[{"who":null,"text":"Perfect. You're already doing nothing. You're a natural."}]},{"id":"N5-01","cast":"Man & Woman","tired":false,"title":"The highlight reel","topic":5,"topicName":"The Ordinary Life Is Enough","pillar":4,"source":{"title":"The \"boring\" adult life","url":"https://www.thetinywisdom.com/p/the-boring-adult-life"},"walkBy":"they walk side by side, each scrolling a phone. The Man stops, sighs, looks up at the trees. The Woman bumps his shoulder.","exit":"they both put their phones in their pockets and walk off a little slower than they came.\n\n---","hook":[{"who":"Man","text":"Everyone I know is in Switzerland right now. Or Tokyo. Or on a mountain."}],"story":[{"who":"Man","text":"I scroll, and it's sushi, startups, 5am routines. Then I look up and I'm on my third lukewarm coffee."},{"who":"Man","text":"I'd finished a spreadsheet my coworkers would skim once, and complained about a meeting that should've been an email."},{"who":"Man","text":"Nobody posts their laundry pile. So I thought everyone else was living, and I was stuck in a loop."},{"who":"Woman","text":"He forgets fireworks only look nice because most nights are dark."}],"wisdom":[{"who":"Man","text":"A boring day just means nothing's on fire. That's not a wasted day. That's a stable one."}],"prompt":[{"who":"Woman","text":"What's one ordinary thing from today that was actually kind of nice?"}],"skipLabel":"skip","answered":[{"who":"Man","text":"See? Nobody would post that. Still counts."}],"skipped":[{"who":"Woman","text":"That's fine. Some days the nicest part is that they end."}]},{"id":"N5-02","cast":"Man & Woman","tired":false,"title":"The crossing guard","topic":5,"topicName":"The Ordinary Life Is Enough","pillar":4,"source":{"title":"Ordinary days","url":"https://www.thetinywisdom.com/p/ordinary-days"},"walkBy":"the Man carries a small travel bag. The Woman carries two mugs. She hands him one and they stop to sip.","exit":"the Man gives a small wave at nothing in particular. The Woman laughs, and they walk off.\n\n---","hook":[{"who":"Man","text":"We just got back from a weekend trip. Best part? This coffee. In our own kitchen."}],"story":[{"who":"Man","text":"Trips are exciting. But coming home, I realised how much I'd missed my boring rhythm."},{"who":"Man","text":"Same mug. Same walk to the bus. Same crossing guard who waves at me every morning."},{"who":"Man","text":"I don't know her name. She doesn't know mine. But somehow we know each other."},{"who":"Woman","text":"He waved back at her for two years before he noticed he was doing it."}],"wisdom":[{"who":"Man","text":"Ordinary days don't look special. They just quietly hold everything together."}],"prompt":[{"who":"Woman","text":"Is there a small daily thing you'd miss if it disappeared?"}],"skipLabel":"skip","answered":[{"who":"Man","text":"Next time it happens, notice it. Just a little."}],"skipped":[{"who":"Woman","text":"That's okay. You'll probably notice one tomorrow without trying."}]},{"id":"N5-03","cast":"Man & Woman","tired":false,"title":"Just eggs and rice","topic":5,"topicName":"The Ordinary Life Is Enough","pillar":4,"source":{"title":"Falling in love with the things I used to hate","url":"https://www.thetinywisdom.com/p/falling-in-love-with-the-things-i"},"walkBy":"the Man carries a grocery bag with a carton of eggs on top, very carefully. The Woman watches the eggs nervously.","exit":"the Man nearly drops the eggs. The Woman catches the bag and they walk off arguing happily about dinner.\n\n---","hook":[{"who":"Woman","text":"Ask him what he cooked last night. Go on. He's dying to tell someone."}],"story":[{"who":"Man","text":"I used to be \"allergic\" to cooking. Two hours of cooking and cleaning for 15 minutes of mediocre food? No."},{"who":"Man","text":"\"Cooking's just not my thing,\" I said. And I believed it."},{"who":"Man","text":"Then I made fried eggs. Just eggs and rice. Then toppings. Then sides. Then it started to click."},{"who":"Man","text":"Same spices, different dish. Same eggs, different flavour. Now the kitchen feels like a game."}],"wisdom":[{"who":"Man","text":"Maybe I didn't hate cooking. I just hated being bad at it."}],"prompt":[{"who":"Woman","text":"Is there something you decided you \"hate\"… that maybe you just never stayed with long enough?"}],"skipLabel":"skip","answered":[{"who":"Man","text":"Start with the eggs-and-rice version of it. Nothing fancy."}],"skipped":[{"who":"Woman","text":"Fair. Some things really are just not our thing. Like his first omelette."}]},{"id":"N6-01","cast":"Boy & Girl","tired":false,"title":"The worst morning ever","topic":6,"topicName":"One Pebble at a Time","pillar":5,"source":{"title":"\"I'll Do It Later\"","url":"https://www.thetinywisdom.com/p/ill-do-it-later"},"walkBy":"the Boy trudges along in a uniform that's clearly too small. The Girl walks behind him, trying not to laugh.","exit":"the Boy tugs at his sleeves. The Girl pats him on the head and they walk off. He's walking a bit stiffly.\n\n---","hook":[{"who":"Girl","text":"Tell them why you're dressed like that."},{"who":"Boy","text":"…No."}],"story":[{"who":"Boy","text":"Fine. My tablet charger only worked if you bent it just right. I kept saying I'd fix it later."},{"who":"Boy","text":"My PE clothes piled up. Later. My library card was somewhere. Later."},{"who":"Boy","text":"Then the charger slipped. Tablet died. No alarm. I woke up super late, and had zero clean clothes."},{"who":"Boy","text":"So I wore this one from two years ago. And I forgot my library card. And I missed the bus by one minute."}],"wisdom":[{"who":"Girl","text":"Tiny pebbles feel like nothing. Until they're all in your shoe at the same time."}],"prompt":[{"who":"Girl","text":"What's one tiny \"later\" thing you could just do today?"}],"skipLabel":"skip","answered":[{"who":"Boy","text":"Do it. Trust me. Look at my sleeves."}],"skipped":[{"who":"Girl","text":"Okay. But maybe check your charger, just in case."}]},{"id":"N6-02","cast":"Boy & Girl","tired":false,"title":"It's not a race","topic":6,"topicName":"One Pebble at a Time","pillar":5,"source":{"title":"Tiny steps and a long walk","url":"https://www.thetinywisdom.com/p/tiny-steps-and-a-long-walk"},"walkBy":"the Boy runs ahead, stops, runs back, runs ahead again. The Girl walks at a steady pace and doesn't speed up.","exit":"the Boy sighs dramatically, then falls into step beside his sister. They walk off together at her pace.\n\n---","hook":[{"who":"Boy","text":"Why are you so slow? Everyone's already way ahead!"}],"story":[{"who":"Girl","text":"Grown-ups say life's a marathon, not a sprint. But I don't think it's a race at all."},{"who":"Girl","text":"It's a long walk. You can run when you feel like it. Take tiny steps. Or sit down for a bit."},{"who":"Girl","text":"And there are doors along the way. Some open, some shut, some hidden around the corner."},{"who":"Girl","text":"People turn back because they can't see the next door. Even when it's really close."}],"wisdom":[{"who":"Girl","text":"Who cares if everyone's running? Walk your own pace. Just don't stop too soon."}],"prompt":[{"who":"Boy","text":"Okay, okay. What's one tiny step you could take today? Even a really small one."}],"skipLabel":"skip","answered":[{"who":"Girl","text":"That's a good step. You don't need to run."}],"skipped":[{"who":"Girl","text":"That's allowed too. Sitting down is part of the walk."}]},{"id":"N6-03","cast":"Boy & Girl","tired":false,"title":"The blanket fort","topic":6,"topicName":"One Pebble at a Time","pillar":5,"source":{"title":"How to slowly become a better person","url":"https://www.thetinywisdom.com/p/how-to-slowly-become-a-better-person"},"walkBy":"the Girl drags a blanket behind her like a cape. The Boy holds the other end and is clearly being pulled along.","exit":"the Girl throws the blanket over both of them. They walk off as one wobbly blanket shape.\n\n---","hook":[{"who":"Girl","text":"My blanket fort is the safest place in the whole world. But I want to tell you a secret about it."}],"story":[{"who":"Girl","text":"In movies, people change all at once. Big wake-up moment, new city, totally new person."},{"who":"Girl","text":"That's scary. So I just stayed in my fort, wishing I was braver."},{"who":"Girl","text":"Then I tried one small thing. I sat with one new kid at lunch. My heart was going SO fast."},{"who":"Girl","text":"The next time, it was less scary. Then it was just… normal. My fort got a little bigger."}],"wisdom":[{"who":"Girl","text":"You don't have to leave your safe place. You can just make it a bit bigger."}],"prompt":[{"who":"Boy","text":"What's one tiny new thing you could try? Like a different way home, or something."}],"skipLabel":"skip","answered":[{"who":"Girl","text":"Your heart might beat fast. That just means it's working."}],"skipped":[{"who":"Boy","text":"Me neither, today. The fort is comfy."}]},{"id":"N7-01","cast":"Grandma","tired":false,"title":"The football bag","topic":7,"topicName":"Before Time Flies","pillar":5,"source":{"title":"Time Flies","url":"https://www.thetinywisdom.com/p/time-flies"},"walkBy":"walks slowly with her hands clasped behind her back, stops to look up at the sky, smiles, keeps walking.","exit":"pats the character on the head (or gives a small nod), then walks off slowly while looking at the trees, humming a stadium chant very quietly.\n\n---","hook":[{"who":null,"text":"You know how I picked my favourite football team? A schoolbag."}],"story":[{"who":null,"text":"My father bought me a random bag when I was eleven. A friend asked, \"Is that your team?\" I just said yes."},{"who":null,"text":"Then I actually fell in love with them. Every season became a bookmark in my life."},{"who":null,"text":"I always said I'd go watch them play live, someday. There was always another season."},{"who":null,"text":"Now every player I loved has retired. I blinked, and the team I knew was gone."}],"wisdom":[{"who":null,"text":"Growing up doesn't happen at the big milestones. It happens while we aren't looking."}],"prompt":[{"who":null,"text":"Is there one thing you'd like to really notice today?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. Look at it properly. It won't look exactly like that forever."}],"skipped":[{"who":null,"text":"That's alright. Just look up for a second. That's enough."}]},{"id":"N7-02","cast":"Grandma","tired":false,"title":"Yesterday I was eighteen","topic":7,"topicName":"Before Time Flies","pillar":5,"source":{"title":"The days are long, the years are short","url":"https://www.thetinywisdom.com/p/the-days-are-long-the-years-are-short"},"walkBy":"she walks slowly with a small photo held at arm's length, squinting at it. She chuckles to herself.","exit":"she tucks the photo into her cardigan pocket and pats it twice. Then she walks off humming.\n\n---","hook":[{"who":null,"text":"Oh, look at her. That's me. Eighteen. Yesterday, practically."}],"story":[{"who":null,"text":"Back then, my battles were exams. Then they were at work. Now they're my knees."},{"who":null,"text":"Yesterday I wondered how to talk to a boy. Then, how to show my husband I care."},{"who":null,"text":"I once begged for any job at all. Later I sat at that same desk wondering what I was doing with my life."},{"who":null,"text":"The life I had was once the dream. Some days I forgot that."}],"wisdom":[{"who":null,"text":"The days are long, dear. But the years? They're so short."}],"prompt":[{"who":null,"text":"Is there something in your life now that you used to dream about?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Look at that. You're living it. Don't forget, alright?"}],"skipped":[{"who":null,"text":"That's alright. Sometimes it takes a few years to see it."}]},{"id":"N7-03","cast":"Grandma","tired":false,"title":"Nothing is on fire","topic":7,"topicName":"Before Time Flies","pillar":5,"source":{"title":"Overthinking about the future and forgetting that we live in the \"now\"","url":"https://www.thetinywisdom.com/p/overthinking-about-the-future-and"},"walkBy":"she walks while counting on her fingers and muttering. Then she stops in the middle of the clearing and closes her eyes.","exit":"she opens her eyes, looks up at the sky for a moment, smiles, then wanders off without counting on her fingers.\n\n---","hook":[{"who":null,"text":"Sorry, dear. I was busy worrying about next Tuesday. It's Wednesday."}],"story":[{"who":null,"text":"I've always had plans. And I'd rehearse them: the good parts, the hard parts, the things that might go wrong."},{"who":null,"text":"I lived so far ahead that the woman sitting right here got left behind."},{"who":null,"text":"One day I said, \"That's it, I'll stop thinking!\" Ha. It just got noisier."},{"who":null,"text":"What helped was noticing one small thing. The warm air. A bird outside. Nothing on fire."}],"wisdom":[{"who":null,"text":"The worries will still be there later. They don't need to be lived all at once, today."}],"prompt":[{"who":null,"text":"Can you notice one small thing around you, right now?"}],"skipLabel":"skip","answered":[{"who":null,"text":"There. That's the present. It's been waiting for you."}],"skipped":[{"who":null,"text":"That's alright. Just one breath, then. That counts."}]},{"id":"N8-01","cast":"Police Officer","tired":false,"title":"Not everyone can just quit","topic":8,"topicName":"Work, Money & Making a Living","pillar":2,"source":{"title":"Your Job is Not the Problem","url":"https://www.thetinywisdom.com/p/your-job-is-not-the-problem"},"walkBy":"he walks a slow patrol loop around the clearing, then stops to straighten a crooked little signpost.","exit":"he gives the signpost one last tap to make sure it's straight, nods, and carries on with his patrol.\n\n---","hook":[{"who":null,"text":"You ever see those videos? \"Quit your 9-to-5! Follow your dreams!\""}],"story":[{"who":null,"text":"I can't just quit. My paycheck feeds my parents, helps my sister, and keeps my own family going."},{"who":null,"text":"People giving that advice forget the head start some of them got."},{"who":null,"text":"Took me seven years before I felt okay with money. Seven."},{"who":null,"text":"Now I teach kids to ride bikes on weekends. A small dream, paid for by the boring job."}],"wisdom":[{"who":null,"text":"Your job doesn't have to be your dream. It can be the ground you build it on."}],"prompt":[{"who":null,"text":"Is there one thing about work you could hold a bit more lightly?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. Steady counts. Even if it isn't exciting."}],"skipped":[{"who":null,"text":"Understood. Some weeks you just clock in and clock out. That's fine too."}]},{"id":"N8-02","cast":"Police Officer","tired":false,"title":"Back to normal in minutes","topic":8,"topicName":"Work, Money & Making a Living","pillar":2,"source":{"title":"I was a money-printing machine","url":"https://www.thetinywisdom.com/p/i-was-a-money-printing-machine"},"walkBy":"he sits down on the edge of the clearing with a coffee, takes off his cap and looks at it for a moment.","exit":"he puts his cap back on, stands up slowly and walks off. He's not on patrol this time, just walking.\n\n---","hook":[{"who":null,"text":"For years, I was basically a machine. Commute, work, commute, sleep. Again."}],"story":[{"who":null,"text":"I never questioned it. Keep producing, and one day real life starts. That day never came."},{"who":null,"text":"Then a colleague of mine got sick, and he didn't come back. We had a moment of silence."},{"who":null,"text":"Then the radio crackled, and everything went back to normal. Just like that."},{"who":null,"text":"That's when I realised: I'd made work the centre of my world. And I could be replaced in minutes."}],"wisdom":[{"who":null,"text":"Do the job well. Just don't give it your whole self. Save some of you for you."}],"prompt":[{"who":null,"text":"What's one thing you'd like to make a little more room for, outside of work?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Good. Guard that time like it's important. Because it is."}],"skipped":[{"who":null,"text":"That's okay. Just leave the work stress at the door tonight, if you can."}]},{"id":"N8-03","cast":"Police Officer","tired":false,"title":"The little café","topic":8,"topicName":"Work, Money & Making a Living","pillar":2,"source":{"title":"If only \"joy\" could pay the bills","url":"https://www.thetinywisdom.com/p/if-only-joy-could-pay-the-bills"},"walkBy":"he walks past holding an empty paper coffee cup, looks inside it, and sighs.","exit":"he puts the empty cup in his pocket instead of throwing it away, as if he's keeping it, and walks on.\n\n---","hook":[{"who":null,"text":"There used to be a café on my beat. Best coffee in town. Closed last month."}],"story":[{"who":null,"text":"An old couple ran it. They remembered everyone's name. Simple coffee, nothing fancy. Felt like home."},{"who":null,"text":"\"We can't make a living,\" they said. That was it."},{"who":null,"text":"There was a field nearby too. Birthdays, festivals, kids playing. It's an apartment building now."},{"who":null,"text":"Little by little, the good places disappear. Because happiness doesn't show up on a balance sheet."}],"wisdom":[{"who":null,"text":"The most valuable things are usually the least profitable. Maybe that's how you know they're real."}],"prompt":[{"who":null,"text":"Is there a small place or thing you love that doesn't make anyone rich?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Go visit it soon. Say thanks, if you can."}],"skipped":[{"who":null,"text":"That's fine. Just keep an eye out for one. They're quieter than you'd think."}]},{"id":"N9-01","cast":"Backpacker","tired":false,"title":"The fish tank","topic":9,"topicName":"Finding Your Own Direction","pillar":2,"source":{"title":"Like a fish in a tank","url":"https://www.thetinywisdom.com/p/like-a-fish-in-a-tank"},"walkBy":"stops near the edge of the clearing, presses both hands against the air like it's glass, tilts their head, keeps walking.","exit":"folds the map away without looking at it, and wanders off in a different direction than before.\n\n---","hook":[{"who":null,"text":"I went to an aquarium on my last stop. Didn't feel what I expected to feel."}],"story":[{"who":null,"text":"I wanted to see the ocean colours. Then I watched a group of fish swimming in circles behind the glass."},{"who":null,"text":"It wasn't awe. It was pity. They never chose that tank. They were meant for a whole ocean."},{"who":null,"text":"Then I saw my own reflection in the glass. My cubicle. Other people's expectations. My own \"I can't.\""},{"who":null,"text":"But there's one difference between me and the fish. I can choose."}],"wisdom":[{"who":null,"text":"You don't have to leap out of the tank. One small stroke at a time still gets you somewhere."}],"prompt":[{"who":null,"text":"What's one small thing that's yours to choose today?"}],"skipLabel":"skip","answered":[{"who":null,"text":"That's a stroke. Then another. That's how the tank gets bigger."}],"skipped":[{"who":null,"text":"That's okay. Some days you just float. Floating counts."}]},{"id":"N9-02","cast":"Backpacker","tired":false,"title":"Walking too close behind","topic":9,"topicName":"Finding Your Own Direction","pillar":2,"source":{"title":"Look Beyond the Trees, Or You'll Miss the Entire Forest","url":"https://www.thetinywisdom.com/p/how-to-push-through-your-limit"},"walkBy":"walks in perfect step behind the player character for a few paces, notices, laughs, and steps off to the side.","exit":"climbs onto a rock (or tiptoes), shades their eyes to look past the trees, grins, hops down and walks off.\n\n---","hook":[{"who":null,"text":"Sorry. Old habit. I used to walk exactly behind someone for years."}],"story":[{"who":null,"text":"At my first job, I was lost. So I found a role model and copied everything he did."},{"who":null,"text":"Same track, same pace, same distance behind him. If he said something was hard, I agreed. I never tried it."},{"who":null,"text":"Without noticing, he became my limit. I couldn't see anything past him."},{"who":null,"text":"When I finally left, I met so many people. Some smarter than him. The world got huge."}],"wisdom":[{"who":null,"text":"It's good to learn from someone. Just don't stand so close that they block the whole forest."}],"prompt":[{"who":null,"text":"Is there one thing you've decided is \"too hard\" without actually trying it?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Maybe it is hard. But now you get to find out for yourself."}],"skipped":[{"who":null,"text":"No rush. The trees aren't going anywhere."}]},{"id":"N9-03","cast":"Backpacker","tired":false,"title":"The crossroads","topic":9,"topicName":"Finding Your Own Direction","pillar":2,"source":{"title":"Why do you go in life?","url":"https://www.thetinywisdom.com/p/why-do-you-go-in-life"},"walkBy":"stops in the middle of the clearing, looks left, looks right, looks left again, then sits on their backpack.","exit":"stands up, swings the backpack on, takes a few steps neither left nor right but straight ahead, and disappears between the trees.\n\n---","hook":[{"who":null,"text":"I keep ending up at the same crossroads. Have you ever been stuck at one?"}],"story":[{"who":null,"text":"On the left, the easy road. Comfortable. Familiar. On the right, the uncertain one. Maybe growth, maybe not."},{"who":null,"text":"Life right now feels safe. But there's a little voice saying, \"Don't get left behind.\""},{"who":null,"text":"So I just stand here. Left? Right? And then I wonder: do I even have to pick?"},{"who":null,"text":"Maybe it's not about which road. It's about why I'm walking it."}],"wisdom":[{"who":null,"text":"Comfort or challenge, either can be right. As long as you know why you're choosing it."}],"prompt":[{"who":null,"text":"Is there one thing you want, just for you, not for anyone watching?"}],"skipLabel":"skip","answered":[{"who":null,"text":"That's a good \"why.\" Hold on to it. It's lighter than a map."}],"skipped":[{"who":null,"text":"That's okay. Sitting at the crossroads for a bit is allowed too."}]},{"id":"N10-01","cast":"Rainy-day neighbor","tired":false,"title":"The time-skip","topic":10,"topicName":"Friendship & Connection","pillar":1,"source":{"title":"Adult friendship is not the one I saw on TV","url":"https://www.thetinywisdom.com/p/adult-friendship-is-not-the-one-i"},"walkBy":"walks with the umbrella open even though it isn't raining, twirling it slowly, humming.","exit":"closes the umbrella, taps it on the ground twice like knocking on a door, smiles, and walks off.\n\n---","hook":[{"who":null,"text":"Did you ever watch those sitcoms where the friends hang out at the same café every single day?"}],"story":[{"who":null,"text":"I watched them like they were instruction manuals. Same table, same people, every day. That's friendship, right?"},{"who":null,"text":"Then I grew up. No big fights. The gaps between meetings just… got longer. Months went by."},{"who":null,"text":"For years I quietly thought something was wrong with me. Like I didn't have real friends at all."},{"who":null,"text":"Now I think of it like a time-skip in a comic. They're just living their chapter off-panel for a while."}],"wisdom":[{"who":null,"text":"The silence isn't goodbye. It's just everyone figuring out life. When they come back, don't count the months."}],"prompt":[{"who":null,"text":"Is there an old friend who's been \"off-panel\" you could say hi to this week?"}],"skipLabel":"skip","answered":[{"who":null,"text":"No need to catch up on everything. Just \"hey, thinking of you\" is a whole new chapter."}],"skipped":[{"who":null,"text":"That's okay. They'll come back to the page when the time's right."}]},{"id":"N10-02","cast":"Rainy-day neighbor","tired":false,"title":"The empty seat","topic":10,"topicName":"Friendship & Connection","pillar":1,"source":{"title":"Awkward spaces and empty seats","url":"https://www.thetinywisdom.com/p/awkward-spaces-and-empty-seats"},"walkBy":"sits at the far end of where a bench would be (or on the grass), leaving a big gap. Glances over at the player, then looks away quickly.","exit":"scoots over to close the gap next to the player character, sits there quietly for a moment, then gets up and leaves, holding the umbrella over both of them for a step or two.\n\n---","hook":[{"who":null,"text":"Have you noticed everyone leaves one empty seat between themselves and the next person?"}],"story":[{"who":null,"text":"On trains, in cafés, on park benches. People would rather stand by the door than sit next to a stranger."},{"who":null,"text":"I lived in a big city for six years and had fewer than ten friends. I told myself, \"I'm just introverted.\""},{"who":null,"text":"When I moved somewhere new, I decided to try differently. Ask questions. Actually be curious about people."},{"who":null,"text":"In one year, I made more real friends than in those whole six years."}],"wisdom":[{"who":null,"text":"Maybe it was never about my personality. Maybe someone was just waiting for me to sit down."}],"prompt":[{"who":null,"text":"Is there someone you could \"sit a little closer to\" this week?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Just one question is enough. Most people are waiting for someone to go first."}],"skipped":[{"who":null,"text":"That's alright. The empty seat will still be there when you're ready."}]},{"id":"N10-03","cast":"Rainy-day neighbor","tired":false,"title":"I'm alive","topic":10,"topicName":"Friendship & Connection","pillar":1,"source":{"title":"How are you, really?","url":"https://www.thetinywisdom.com/p/how-are-you-really"},"walkBy":"stands still under the umbrella, looking at the sky as if waiting for rain that hasn't come yet.","exit":"holds the umbrella out over the player character for a moment, then smiles, opens their palm to feel a raindrop that isn't there, and walks off slowly.\n\n---","hook":[{"who":null,"text":"Someone asked me \"How are you?\" this morning. I didn't know what to say."}],"story":[{"who":null,"text":"Everyone expects \"I'm fine\" or \"I'm good.\" Quick, so the conversation can move along."},{"who":null,"text":"But honestly? Work feels endless, and money disappears as fast as it comes."},{"who":null,"text":"I cheer for my friends starting families. Then I go home, and some nights the quiet feels loud."},{"who":null,"text":"So I just said the truest thing I had: \"I'm alive.\""}],"wisdom":[{"who":null,"text":"\"I'm alive\" doesn't mean you've failed. It means you showed up, and you get to try again."}],"prompt":[{"who":null,"text":"If someone asked you right now, how are you, really?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Thank you for telling me the real answer. That one's safe here."}],"skipped":[{"who":null,"text":"That's okay. \"I'm alive\" is a perfectly good answer too."}]},{"id":"N11-01","cast":"Schoolboy","tired":false,"title":"Lunch with three hands","topic":11,"topicName":"Phones & the Algorithm","pillar":4,"source":{"title":"I forgot that life exists outside of my phone","url":"https://www.thetinywisdom.com/p/i-forgot-that-life-exists-outside"},"walkBy":"walks in fast with a sandwich in one hand and a phone in the other, earphones in, nearly bumps into a tree.","exit":"pockets the phone, takes the earphones out, takes one slow bite of the sandwich, and walks off looking up at the trees.\n\n---","hook":[{"who":null,"text":"Okay, real question: when's the last time you ate lunch and only ate lunch?"}],"story":[{"who":null,"text":"I used to scroll with one hand, eat with the other, music in my ears, and already think about the next thing."},{"who":null,"text":"I didn't even taste the food. Lunch wasn't a break anymore. It was a task to finish."},{"who":null,"text":"So I tried stuff without my phone. Paper notebook. Old game console. Real camera. A walk with no music."},{"who":null,"text":"It was so boring at first. I kept reaching for my pocket. Then boring slowly turned into… peaceful."}],"wisdom":[{"who":null,"text":"Life didn't get more exciting without my phone. It just got more real."}],"prompt":[{"who":null,"text":"What's one moment today you could keep off-screen?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Tiny rebellion. I respect it."}],"skipped":[{"who":null,"text":"Fair. I still scroll sometimes too. Knowing when to stop is the skill."}]},{"id":"N11-02","cast":"Schoolboy","tired":false,"title":"The weird creature drawing","topic":11,"topicName":"Phones & the Algorithm","pillar":4,"source":{"title":"I hate creating for the algorithm","url":"https://www.thetinywisdom.com/p/i-hate-creating-for-the-algorithm"},"walkBy":"sits cross-legged on the grass, sketching in a notebook, then holds it up next to his phone camera, frowns, and lowers both.","exit":"tears the drawing out, folds it into a tiny paper creature, sets it on the grass next to the player character, and walks off.\n\n---","hook":[{"who":null,"text":"I drew something today just because the view looked nice. Then I almost didn't."}],"story":[{"who":null,"text":"Because I already knew it wouldn't get any likes. It's not \"on brand.\" It doesn't fit my usual stuff."},{"who":null,"text":"When did drawing stop being about watching ink spread on paper? It became about numbers."},{"who":null,"text":"Now I kill ideas before I even start them. I'm my own judge, editor and analytics dashboard."},{"who":null,"text":"I miss being the kid who drew weird little creatures in the margins just for fun."}],"wisdom":[{"who":null,"text":"What if I just made something terrible today? Something that goes nowhere and teaches nobody. Just for me."}],"prompt":[{"who":null,"text":"Is there one thing you'd make just for fun, even if nobody ever saw it?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Make it badly. Make it weird. That's the best kind."}],"skipped":[{"who":null,"text":"That's okay. Enjoying things without making anything counts too."}]},{"id":"N11-03","cast":"Schoolboy","tired":false,"title":"If it's not posted…","topic":11,"topicName":"Phones & the Algorithm","pillar":4,"source":{"title":"The slow decline of joy","url":"https://www.thetinywisdom.com/p/the-slow-decline-of-joy"},"walkBy":"walks with a small guitar on his back, stops, poses for a selfie, looks at the photo, and puts the phone away with a sigh.","exit":"sits under a tree, strums a few quiet pixel notes on the guitar for no one, then gets up and leaves, still humming.","hook":[{"who":null,"text":"Is it weird that I almost didn't play my guitar because nobody would see it?"}],"story":[{"who":null,"text":"Every time I did something fun, my brain asked, \"How would this look online?\""},{"who":null,"text":"Playing guitar, an old video game, taking photos. Everyone said, \"You should make content out of this!\""},{"who":null,"text":"If it's not posted, was it even real? If nobody's watching, does it even count?"},{"who":null,"text":"Somewhere along the way, I lost permission to just have fun for myself."}],"wisdom":[{"who":null,"text":"Joy doesn't need an audience. Some things are allowed to be just yours."}],"prompt":[{"who":null,"text":"What's one thing you enjoy that you could keep just for you this week?"}],"skipLabel":"skip","answered":[{"who":null,"text":"Nice. Don't post it. Just enjoy it."}],"skipped":[{"who":null,"text":"That's fine. Sitting here doesn't need an audience either."}]}];
+const DAY_MS = 864e5;
+// Neighbor clouds: a colour from the Cloud Crew flavours plus one small accessory each, so you learn who's who.
+Object.assign(PALS, {
+  cocoa:      {a: '#f3e6dc', b: '#e2c8b4', c: '#c9a184', k: '#5a3622', l: '#a97a5a'},
+  silver:     {a: '#f5f5f2', b: '#e3e3dd', c: '#c6c6bd', k: '#4a4a46', l: '#9d9d95'},
+  strawberry: {a: '#fde6ef', b: '#f8c8dc', c: '#efa2c4', k: '#b8406f', l: '#e57fac'},
+  sand:       {a: '#fbf1dc', b: '#f0dcb4', c: '#dcc08a', k: '#6b5226', l: '#c9a860'},
+  lemon:      {a: '#fff6d6', b: '#ffe9a3', c: '#f7d36b', k: '#9a6a12', l: '#f2bf3f'},
+  mint:       {a: '#e3f7ee', b: '#bfead7', c: '#8fd6b8', k: '#2f7a5c', l: '#6cc39f'},
+  lavender:   {a: '#efe8ff', b: '#d9cbfb', c: '#bba5f2', k: '#5b3f9c', l: '#9f86e6'},
+  lilac:      {a: '#f5eff7', b: '#e6d9ea', c: '#cdb6d4', k: '#5d4566', l: '#b08fbb'},
+  slate:      {a: '#e9ecf2', b: '#ccd2de', c: '#a9b2c4', k: '#2f3a52', l: '#7d889f'},
+  matcha:     {a: '#eef4dc', b: '#d6e6b0', c: '#b4cf80', k: '#4f6a1f', l: '#93b35a'},
+  teal:       {a: '#e2f3f3', b: '#bfe3e2', c: '#8fcac8', k: '#22605e', l: '#5fb0ad'},
+  lime:       {a: '#f3f9e0', b: '#e0efb8', c: '#c2dc86', k: '#4c6a12', l: '#a3c757'},
+});
+const CAST = {
+  'Salaryman':          {members: [{name: 'Salaryman', pal: 'cocoa', acc: ['tie'], voice: 400}], gesture: 'a-shrug'},
+  'Grandpa':            {members: [{name: 'Grandpa', pal: 'silver', acc: ['glasses'], voice: 300}], gesture: 'a-point', slow: true},
+  'Schoolgirl':         {members: [{name: 'Schoolgirl', pal: 'strawberry', acc: ['bow'], voice: 640}], gesture: 'a-peace'},
+  'Man & Woman':        {members: [{name: 'Man', pal: 'sand', acc: [], voice: 380}, {name: 'Woman', pal: 'lemon', acc: ['flower'], voice: 560}], gesture: 'a-shrug'},
+  'Boy & Girl':         {members: [{name: 'Boy', pal: 'mint', acc: ['cap'], voice: 700}, {name: 'Girl', pal: 'lavender', acc: ['bowY'], voice: 740}], gesture: 'a-jump'},
+  'Grandma':            {members: [{name: 'Grandma', pal: 'lilac', acc: ['bun', 'glasses'], voice: 470}], gesture: 'a-wave', slow: true},
+  'Police Officer':     {members: [{name: 'Police Officer', pal: 'slate', acc: ['policecap'], voice: 340, headroom: 17}], gesture: 'a-thumb'},
+  'Backpacker':         {members: [{name: 'Backpacker', pal: 'matcha', acc: ['backpack'], voice: 480}], gesture: 'a-point'},
+  'Rainy-day neighbor': {members: [{name: 'Rainy-day neighbor', pal: 'teal', acc: ['umbrella'], voice: 520, headroom: 21}], gesture: null},
+  'Schoolboy':          {members: [{name: 'Schoolboy', pal: 'lime', acc: ['headphones'], voice: 600}], gesture: 'a-cheer'},
+};
+const castLabel = c => ({'Man & Woman': 'the couple', 'Boy & Girl': 'the siblings', 'Rainy-day neighbor': 'the rainy-day neighbor', 'Police Officer': 'the police officer'}[c] || 'the ' + c);
+
+// ---- accessories, drawn in the sprite's own pixel grid ----
+const boxC = (rows, x0, y0, cols) => box(rows, x0, y0).map(([x, y, c]) => [x, y, cols[c]]);
+const eyesOf = fr => { const ks = fr.filter(p => p[2] === 'k'); if (!ks.length) return []; const r = Math.min(...ks.map(p => p[1])); return ks.filter(p => p[1] === r).sort((a, b) => a[0] - b[0]); };
+function topYAt(A, x) { let m = 99; for (const p of A.body) if (p[0] === x && p[1] < m) m = p[1]; return m === 99 ? null : m; }
+const BACKISH = f => f === 135 || f === 180 || f === 225;
+const ACC = {
+  tie: (fr) => { const e = eyesOf(fr); if (e.length !== 2) return []; const x = Math.round((e[0][0] + e[1][0]) / 2); return boxC(['RRR', '.r.', 'rrr', 'rrr', '.r.'], x - 1, e[0][1] + 3, {R: '#8c2f28', r: '#b8433a'}); },
+  glasses: (fr) => { const e = eyesOf(fr); if (e.length !== 2) return []; const c = '#4a3b30', out = [];
+    for (const [x, y] of e) out.push([x - 1, y - 1, c], [x, y - 1, c], [x + 1, y - 1, c], [x - 1, y, c], [x + 1, y, c]);
+    for (let x = e[0][0] + 2; x <= e[1][0] - 2; x++) out.push([x, e[0][1] - 1, c]);
+    return out; },
+  bow: (fr, f, A) => boxC(['p.p', 'pPp', 'p.p'], Math.round(A.topX) + 3, A.minY + 1, {p: '#ef7aa1', P: '#c94f7c'}),
+  bowY: (fr, f, A) => boxC(['p.p', 'pPp', 'p.p'], Math.round(A.topX) + 3, A.minY + 1, {p: '#f4c542', P: '#d69b1f'}),
+  flower: (fr, f, A) => boxC(['.w.', 'wyw', '.w.'], Math.round(A.topX) + 3, A.minY, {w: '#ffffff', y: '#f2b632'}),
+  bun: (fr, f, A, pal) => boxC(['.ccc.', 'ccccc'], Math.round(A.topX) - 2, A.minY - 2, {c: pal.c}),
+  cap: (fr, f) => hatPixels(fr, f).map(([x, y, c]) => [x, y, c === 'd' ? '#d65a4a' : '#a8402f']),
+  policecap: (fr, f, A) => { const px = hatPixels(fr, f).map(([x, y, c]) => [x, y, c === 'd' ? '#2c3a66' : '#1d2747']);
+    if (!BACKISH(f) && f !== 90 && f !== 270) px.push([Math.round(A.topX), A.minY - 1, '#f2c94c']);
+    const e = eyesOf(fr); if (e.length === 2) px.push([e[1][0] + 5, e[1][1] + 4, '#f2c94c'], [e[1][0] + 6, e[1][1] + 4, '#f2c94c'], [e[1][0] + 5, e[1][1] + 5, '#d69b1f'], [e[1][0] + 6, e[1][1] + 5, '#d69b1f']);
+    return px; },
+  backpack: (fr, f, A) => {
+    const cols = {b: '#9a6a3a', B: '#7a4f28'};
+    if (BACKISH(f)) return boxC(['.bbbbbbbb.', 'bbbbbbbbbb', 'bBBBBBBBBb', 'bbbbbbbbbb', 'bbbbbbbbbb', '.bbbbbbbb.'], Math.round(A.cx) - 5, A.maxY - 9, cols);
+    if (f === 90) return boxC(['bbb', 'bbbb', 'bBbb', 'bbbb', 'bbbb', 'bbb'], A.minX - 3, A.maxY - 10, cols);
+    if (f === 270) return boxC(['bbb', 'bbbb', 'bbBb', 'bbbb', 'bbbb', '.bbb'], A.maxX, A.maxY - 10, cols);
+    const out = [];
+    for (const x of [Math.round(A.cx) - 7, Math.round(A.cx) + 7]) { const t = topYAt(A, x); if (t !== null) for (let y = t + 1; y <= A.maxY - 2; y++) out.push([x, y, '#7a4f28']); }
+    return out; },
+  umbrella: (fr, f, A) => [...boxC(['......ttttt......', '...ttttttttttt...', '.ttttttttttttttt.', 'tTtTtTtTtTtTtTtTt'], Math.round(A.topX) - 8, A.minY - 11, {t: '#3a9e98', T: '#1f6461'}),
+    ...[A.minY - 7, A.minY - 6, A.minY - 5, A.minY - 4, A.minY - 3, A.minY - 2].map(y => [Math.round(A.topX), y, '#5a4632'])],
+  headphones: (fr, f, A) => { const out = [], c = '#3b3b4a', cx = Math.round(A.topX);
+    for (let x = cx - 7; x <= cx + 7; x++) { const t = topYAt(A, x); if (t !== null) out.push([x, t - 1, c]); }
+    for (const x of [cx - 8, cx + 7]) { const t = topYAt(A, x + (x < cx ? 1 : 0)) ?? A.minY + 4; out.push(...boxC(['hh', 'hh', 'hh'], x, t, {h: '#e25b5b'})); }
+    return out; },
+};
+
+// ---- new poses: a morning stretch, and sleepy sitting ----
+function closeEyes(fr) { // eyes become little closed lines
+  const e = eyesOf(fr), set = new Set(e.map(p => p[0] + ',' + p[1]));
+  if (e.length !== 2) return fr;
+  const rest = fr.filter(p => !set.has(p[0] + ',' + p[1]));
+  return [...rest, ...e.map(([x, y]) => [x, y, 'b']), [e[0][0] - 1, e[0][1], 'k'], [e[0][0], e[0][1], 'k'], [e[1][0], e[1][1], 'k'], [e[1][0] + 1, e[1][1], 'k']];
+}
+CF.stretch = {d: 2200, p: [0, 14, 30, 72, 86], f: [IDLE0, CF['a-jump'].f[1], closeEyes(CF['a-cheer'].f[1]), CF['a-jump'].f[1], IDLE0]};
+CF.sleepy = {d: 3200, p: [0, 50], f: [closeEyes(CF.sit.f[0]), closeEyes(CF.sit.f[1])]};
+CF.pat = {d: 1400, p: [0, 20, 80], f: [IDLE0, PUT, IDLE0]}; // hand pats the pebble on its head
+SEATED.push('sleepy'); FRONT_POSES.push('sleepy');
+
+// ---- flowers: one per answered prompt, coloured by pillar ----
+const FLOWER_COL = {1: ['#f4c542', '#e07a2e'], 2: ['#f08a4b', '#fff1c1'], 3: ['#ef7aa1', '#ffe08a'], 4: ['#a18be0', '#ffe08a'], 5: ['#ffffff', '#f2c94c']};
+function drawFlower(fl, x, y) {
+  const [petal, mid] = FLOWER_COL[fl.pillar] || FLOWER_COL[1], t = fl.t;
+  g.fillStyle = '#4f8f3e'; g.fillRect(x, y - 1, 1, 1);
+  if (t < 250) return;
+  g.fillRect(x, y - 2, 1, 1); g.fillRect(x - 1, y - 1, 1, 1);
+  if (t < 550) { g.fillStyle = petal; g.fillRect(x, y - 3, 1, 1); return; }
+  g.fillStyle = petal; g.fillRect(x, y - 5, 1, 1); g.fillRect(x - 1, y - 4, 1, 1); g.fillRect(x + 1, y - 4, 1, 1); g.fillRect(x, y - 3, 1, 1);
+  g.fillStyle = mid; g.fillRect(x, y - 4, 1, 1);
+}
+function plantFlower(pillar, extra) {
+  let best = null;
+  for (let i = 0; i < 20; i++) {
+    const x = Math.round(player.x + (i % 2 ? 1 : -1) * (14 + Math.random() * 8)), y = Math.round(player.y + 1 + Math.random() * 6);
+    if (x < 4 || x > LW - 4 || y > LH - 3) continue;
+    if (state.flowers.every(f => Math.hypot(f.x - x, f.y - y) > 4)) { best = {x, y}; break; }
+  }
+  best = best || {x: Math.round(player.x + 14), y: Math.round(player.y + 2)};
+  const fl = Object.assign({x: best.x, y: best.y, pillar, t: 0, day: state.day}, extra);
+  state.flowers.push(fl);
+  effects.push({kind: 'puff', x: best.x, y: best.y - 3, t: 0, dur: 450});
+  return fl;
+}
+function flowerCard(fl) {
+  return openCard(`<div class="card index" role="dialog" aria-label="Flower">
+      <div class="eyebrow">A flower · Day ${fl.day + 1}</div>
+      <h2>${esc(fl.answer)}</h2>
+      <p class="small">From ${esc(castLabel(fl.cast))}'s story, “${esc(fl.title)}”.</p>
+      ${fl.url ? `<p class="small"><a href="${esc(fl.url)}" target="_blank" rel="noopener">Read the full story on thetinywisdom.com →</a></p>` : ''}
+      <div class="row"><button class="btn primary" id="ok" type="button">Close</button></div>
+    </div>`, (m, close) => { m.querySelector('#ok').addEventListener('click', () => close(true)); });
+}
+
+// ---- permission slips: one at most per day, they find you ----
+const SLIPS = [
+  {title: 'Official Permission to Rest', body: 'The bearer is hereby allowed to rest today. Nothing needs to be finished first. Nothing needs to be earned.'},
+  {title: 'Permission to Do Nothing Today', body: 'The bearer may spend today doing nothing useful at all. Staring at the ceiling counts.'},
+  {title: 'Permission to Leave It Unfinished', body: "Whatever is half done can stay half done until tomorrow. It isn't going anywhere."},
+  {title: 'Permission to Have a Boring Day', body: 'An ordinary day is not a wasted day. Nothing needs to happen today.'},
+  {title: 'Permission to Just Survive the Week', body: 'Getting through counts. Dragging yourself across the line still counts.'},
+  {title: 'Permission to Say No', body: 'The bearer may turn down one thing today without explaining why.'},
+];
+
+// ---- time of day ----
+const TOD = {
+  morning:   {label: 'morning',      clock: '7:48 am',  tint: 'rgba(255,214,170,0.13)', sky: ['#fde2c8', '#fbe9d6', '#f6efe4', '#eef3f4']},
+  afternoon: {label: 'afternoon',    clock: '2:15 pm',  tint: null,                      sky: ['#cfe6f2', '#d8ebf5', '#e2f0f7', '#ecf5fa']},
+  evening:   {label: 'evening',      clock: '7:32 pm',  tint: 'rgba(255,150,160,0.17)',   sky: ['#f4a77e', '#f7bf97', '#f6d6b8', '#efe2d2']},
+  night:     {label: 'late at night', clock: '2:47 am', tint: 'rgba(16,22,62,0.50)',     sky: ['#141b45', '#1c2554', '#253063', '#2f3b70']},
+};
+let tod = 'afternoon', neighbors = [];
+const AWAY = {1: 'The next', 3: 'Three days later', 35: 'Five weeks later', 90: 'Three months later'};
+
+// ---- small helpers ----
+function stopWalk(e) { if (e.path) { const r = e.path.r; e.path = null; r('stopped'); } }
+const hitEnt = (e, w) => e.visible && Math.abs(w.x - e.x) < 13 && w.y < e.y + 2 && w.y > e.y - (e.headroom > 17 ? 21 : 15);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function fadeCard(text) {
+  const el = $('fade'); el.textContent = text; el.hidden = false; el.style.opacity = 1;
+  return {out: () => new Promise(r => { el.style.opacity = 0; setTimeout(() => { el.hidden = true; r(); }, 700); })};
+}
+function cleanUI() {
+  modalEl.hidden = true; modalEl.innerHTML = ''; bubbleEl.hidden = true; catcher.hidden = true; sayState = null; choicesEl.innerHTML = '';
+  replyEl.hidden = true; youSay.hidden = true; youPending = false; roamBusy = false; hideHint();
+}
+
+// Jump past onboarding with an example clearing (for trying Day 2 directly)
+function quickSetup() {
+  reset();
+  bloom.done = true; bloom.active = false; composeGround(true);
+  for (const [fx, fy, v] of TREE_SPOTS) trees.push({fx, fy, v, t: 9999});
+  mailbox.visible = true; mailbox.t = 9999;
+  player.alpha = 1; player.carry = 'pebble';
+  Object.assign(state, {name: '', pebbleText: '', kind: 'unsure', example: true});
+  const due = new Date(); due.setDate(due.getDate() + 75);
+  state.capsule = {text: "Hi. It's you, from a few months ago. Are you still carrying that pebble? It's okay if you are.", date: due, exact: false, written: new Date(), example: true};
+  stars.push({fx: .62, fy: .4, date: due, exact: false});
+}
+function afterOnboarding() { // fills in what Day 2 needs to know about Day 1
+  Object.assign(state, {onboarded: true, day: state.day || 0, slips: state.slips || 1, lastSlipDay: 0, pebbleDay: 0, checkedIn: false,
+    flowers: state.flowers || [], heard: state.heard || [], lastCast: null, neighborsMet: state.neighborsMet || 0, visits: 0});
+}
+
+// ---- the visit simulator ----
+function visitCard() {
+  const chips = (name, opts, def) => `<div class="chips" role="radiogroup">${opts.map(([v, l]) => `<label class="chip"><input type="radio" name="${name}" value="${v}" ${v === def ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+  return openCard(`<div class="card" role="dialog" aria-label="Next visit">
+      <div class="eyebrow">Prototype · Day ${(state.day || 0) + 1} so far</div><h2>Come back to the clearing</h2>
+      <div class="field-label">Come back</div>${chips('away', [['1', 'Tomorrow'], ['3', 'In 3 days'], ['35', 'In 5 weeks'], ['90', 'In 3 months']], '1')}
+      <div class="field-label">Time of day</div>${chips('tod', [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Late night']], 'morning')}
+      <div class="field-label">What happens <span class="small">(for testing)</span></div>${chips('ev', [['auto', 'Follow the rules'], ['neighbor', 'A neighbor'], ['envelope', 'An envelope'], ['none', 'Nothing']], 'auto')}
+      <div class="row"><button class="btn ghost" id="no" type="button">Cancel</button><button class="btn primary" id="ok" type="button">Come back</button></div>
+    </div>`, (m, close) => {
+    const val = n => m.querySelector(`input[name=${n}]:checked`).value;
+    m.querySelector('#ok').addEventListener('click', () => close({away: +val('away'), tod: val('tod'), ev: val('ev')}));
+    m.querySelector('#no').addEventListener('click', () => close(null));
+  });
+}
+async function openVisit() {
+  if (!modalEl.hidden || sayState) return;
+  const fresh = !state.onboarded;
+  const opts = await visitCard(); if (!opts) return;
+  runId++; cleanUI();
+  if (fresh) { quickSetup(); afterOnboarding(); }
+  visit(opts);
+}
+
+// ---- one visit ----
+async function visit({away, tod: when, ev}) {
+  const id = ++runId, G = () => guard(id);
+  try {
+    state.day += away; state.visits++; tod = when; document.body.dataset.tod = when;
+    neighbors = []; courier.visible = false; envelope.visible = false; orb = null; effects.length = 0; prints.length = 0;
+    Object.assign(player, {gesture: null, path: null, hold: null, mark: null, pose: 'idle', face: 0, faceTarget: 0, faceHold: false, moving: false, wander: false});
+    control = false; freeRoam = false; allowSky = true; skyOn = true; skyMix = 1; cam.target = 'ground'; cam.y = 0;
+    setBeat(0, `Day ${state.day + 1} · ${TOD[when].label}`);
+    // set the scene for the time of day before the curtain lifts
+    if (when === 'evening') { const t = TREE_SPOTS[4]; player.x = t[0] * LW + 15; player.y = t[1] * LH + 3; clampEnt(player); player.pose = 'sit'; }
+    else if (when === 'night') { player.x = LW * .5; player.y = LH * .58; player.pose = 'sleepy'; }
+    else { player.x = LW * (.35 + Math.random() * .3); player.y = LH * (.5 + Math.random() * .12); }
+    const curtain = fadeCard(away === 1 ? `The next ${TOD[when].label} · ${TOD[when].clock}` : `${AWAY[away]} · ${TOD[when].clock}`);
+    await wait(1100); G();
+    await curtain.out(); G();
+    if (when === 'morning') { await gest('stretch', 1); G(); }
+    if (when === 'afternoon') wander(id);
+    await wait(500); G();
+
+    // 1) the greeting depends on how long you were away
+    if (away >= 14) {
+      player.wander = false; stopWalk(player);
+      if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+      player.mark = '!'; await wait(500); G(); player.mark = null;
+      await walkTo(player, LW * .5, Math.min(LH - 8, LH * .66), RUN); G();
+      await gest('a-jump', 1); G();
+      await say('There you are.'); G();
+      await say("I was fine, don't worry."); G();
+    } else if (away >= 2) {
+      player.wander = false; stopWalk(player);
+      if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+      await walkTo(player, LW * .5, Math.min(LH - 8, LH * .64), WALK); G();
+      await say('Hey, you.'); G();
+    } else if (!SEATED.includes(player.pose)) {
+      const wasWandering = player.wander; player.wander = false; stopWalk(player); await wait(250); G();
+      await gest('a-wave', 1); G();
+      if (wasWandering && when === 'afternoon') wander(id);
+    }
+    if (when === 'night') {
+      if (player.pose !== 'sleepy') { player.pose = 'sit'; await wait(400); G(); }
+      player.pose = 'sit'; await wait(500); G();
+      await say("Can't sleep either?"); G();
+      await say('Sit with me.'); G();
+      player.pose = 'sleepy';
+    }
+
+    // 2) the pebble check-in: once, after a week of carrying it
+    if (player.carry === 'pebble' && state.day - state.pebbleDay >= 7 && !state.checkedIn && when !== 'night') {
+      state.checkedIn = true;
+      player.wander = false; stopWalk(player);
+      if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+      await gest('pat', 1); G();
+      const c = await choice("Still carrying this one? Either way's okay.", ['Done it', 'Let it go', 'Still carrying']); G();
+      if (c === 'Still carrying') { await say("Okay. It's light enough for now."); G(); }
+      else {
+        const cl = addCloud(state.pebbleText, state.kind); cl.born = -99999;
+        const rising = floatUp(cl);
+        await say(c === 'Done it' ? 'Nice. Up it goes.' : 'Okay. Up it goes.'); G();
+        await rising; G();
+        toast('It floated up. Flick up to see it.');
+      }
+    }
+
+    control = true; freeRoam = true;
+
+    // 3) at most one event, by priority
+    const event = chooseEvent(away, when, ev);
+    if (event === 'capsule') await capsuleReturn(G);
+    else if (event === 'neighbor') await neighborVisit(pickStory(), G, id);
+    else if (event === 'envelope') await envelopeEvent(G);
+  } catch (err) { if (err.message !== 'cancelled') console.error(err); }
+}
+function chooseEvent(away, when, forced) {
+  const capDue = state.capsule && !state.capsule.delivered && (state.capsule.date - Date.now()) / DAY_MS <= state.day;
+  if (forced === 'neighbor' || forced === 'envelope' || forced === 'none') return forced === 'none' ? null : forced;
+  if (capDue) return 'capsule';
+  if (when === 'night') return null; // 3am: you just sit together
+  if (!state.neighborsMet && state.day >= 1 && state.day <= 2) return 'neighbor'; // first neighbor on day 2–3
+  if (away >= 14 && state.lastSlipDay !== state.day) return 'envelope'; // a slip finds you after a long time away
+  const r = Math.random(), slipBoost = when === 'evening' ? .12 : 0;
+  if (r < .35) return null; // a quiet clearing is a feature
+  if (r < .35 + .22 + slipBoost && state.lastSlipDay !== state.day) return 'envelope';
+  return 'neighbor';
+}
+async function wander(id) { // afternoons: it potters about the clearing on its own
+  player.wander = true;
+  while (player.wander && id === runId) {
+    const x = LW * (.25 + Math.random() * .5), y = LH * (.42 + Math.random() * .3);
+    await walkTo(player, x, y, WALK * .7);
+    if (!player.wander || id !== runId) return;
+    await wait(1500 + Math.random() * 2500);
+  }
+}
+
+// ---- events ----
+async function envelopeEvent(G) {
+  const spots = [[.24, .7], [.7, .36], [.3, .42], [.72, .8], [.5, .85]];
+  const s = spots.slice().sort((a, b) => Math.hypot(b[0] * LW - player.x, b[1] * LH - player.y) - Math.hypot(a[0] * LW - player.x, a[1] * LH - player.y))[Math.floor(Math.random() * 2)];
+  Object.assign(envelope, {fx: s[0], fy: s[1], visible: true, slip: true});
+  // nothing else happens until you tap it; tapping is handled in roamTap
+}
+async function openEnvelope() {
+  const id = runId, G = () => guard(id);
+  roamBusy = true; control = false; player.wander = false; stopWalk(player);
+  try {
+    if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+    await pickUp(envelope, 'letter', G);
+    const slip = SLIPS[(state.slips) % SLIPS.length];
+    state.slips++; state.lastSlipDay = state.day;
+    await slipCard(slip, state.slips); G();
+    await gest('tuck_letter', 1, false, player, e => { e.hold = null; }); G();
+    toast(`Kept · ${state.slips} slips in your collection`);
+  } catch (err) { if (err.message !== 'cancelled') console.error(err); }
+  control = true; roamBusy = false;
+}
+async function capsuleReturn(G) {
+  const cap = state.capsule;
+  if (state.knock) { toast('Knock knock.'); await wait(1200); G(); }
+  player.wander = false; stopWalk(player);
+  if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+  control = false;
+  const right = player.x + 31 <= LW - 12, off = right ? LW + 16 : -16;
+  Object.assign(courier, {visible: true, x: off, y: player.y, carry: 'letter', hold: null, pose: 'idle', face: right ? 270 : 90, faceTarget: right ? 270 : 90, faceHold: false});
+  mailbox.flag = true;
+  const arriving = walkTo(courier, player.x + (right ? 31 : -31), player.y, 22);
+  await until(() => Math.abs(courier.x - player.x) < 52); G();
+  player.faceHold = true; player.faceTarget = right ? 90 : 270;
+  await arriving; G();
+  await faceTo(courier, 0); G();
+  courier.carry = null; courier.hold = 'letter'; courier.pose = 'reach'; courier.reachFlip = right;
+  await say('Letter for you! Told you I’d bring it back.', 'Delivery Guy'); G();
+  await faceTo(player, 0); G(); player.faceHold = false;
+  await handOver(courier, player, G); G();
+  await wait(300); G();
+  await letterCard(cap.text, `${sig()}, ${fmt(cap.written)}`); G();
+  await gest('tuck_letter', 1, false, player, e => { e.hold = null; }); G();
+  cap.delivered = true; mailbox.flag = false;
+  stars.splice(0, stars.length, ...stars.filter(s => s.date !== cap.date));
+  await say('…huh. I remember writing that.'); G();
+  gest('a-wave', 1, false, courier); await wait(1200); G();
+  courier.faceHold = false;
+  walkTo(courier, off, courier.y, 24).then(() => { courier.visible = false; });
+  control = true;
+}
+
+// ---- neighbors: they walk through, never call out; tap one to hear their story ----
+function pickStory() {
+  if (!state.neighborsMet) { const first = STORIES.find(s => s.id === 'N3-01'); if (first) return first; }
+  const casts = [...new Set(STORIES.map(s => s.cast))].filter(c => c !== state.lastCast);
+  const cast = pick(casts);
+  let pool = STORIES.filter(s => s.cast === cast && !state.heard.includes(s.id));
+  if (!pool.length) { state.heard = state.heard.filter(h => !STORIES.some(s => s.id === h && s.cast === cast)); pool = STORIES.filter(s => s.cast === cast); }
+  return pick(pool);
+}
+let neighborTapped = false;
+async function neighborVisit(st, G, id) {
+  const def = CAST[st.cast]; if (!def) return;
+  state.lastCast = st.cast; neighborTapped = false;
+  const fromLeft = Math.random() < .5, dirX = fromLeft ? 1 : -1, speed = def.slow ? 11 : 14;
+  const y = Math.max(34, Math.min(LH - 10, player.y + (player.y > LH * .55 ? -30 : 30)));
+  const members = def.members.map((m, i) => makeEnt({name: m.name, pal: m.pal, acc: m.acc, voice: m.voice, headroom: m.headroom || 15,
+    x: (fromLeft ? -16 : LW + 16) - dirX * i * 27, y: y + i * 2, face: fromLeft ? 90 : 270, faceTarget: fromLeft ? 90 : 270}));
+  neighbors.push(...members);
+  const lead = members[0];
+  const walkAll = (x, sp) => Promise.all(members.map((m, i) => walkTo(m, x - dirX * i * 27, y + i * 2, sp)));
+  const first = !state.neighborsMet;
+  if (first) setTimeout(() => { if (id === runId && !neighborTapped && neighbors.length) hint('Someone’s passing by…'); }, 3500);
+  // walk in, pause somewhere away from you, then walk on
+  const midX = player.x < LW / 2 ? LW * .72 : LW * .3;
+  await Promise.race([walkAll(midX, speed), until(() => neighborTapped)]); G();
+  if (!neighborTapped) {
+    for (const m of members) { m.faceHold = false; }
+    if (def.gesture) gest(def.gesture, 1, !fromLeft, lead);
+    await Promise.race([wait(5200), until(() => neighborTapped)]); G();
+  }
+  if (!neighborTapped) {
+    await Promise.race([walkAll(fromLeft ? LW + 18 + 27 * (members.length - 1) : -18 - 27 * (members.length - 1), speed), until(() => neighborTapped)]); G();
+  }
+  hideHint();
+  if (!neighborTapped) { neighbors = neighbors.filter(n => !members.includes(n)); return; } // they just passed by: no pressure
+  // you tapped them: they come over and tell their story
+  for (const m of members) stopWalk(m);
+  roamBusy = true; control = false; player.wander = false; stopWalk(player);
+  if (SEATED.includes(player.pose)) { player.pose = 'idle'; await wait(300); G(); }
+  const side = player.x < LW / 2 ? 1 : -1;
+  await Promise.all(members.map((m, i) => walkTo(m, player.x + side * (30 + i * 26), player.y + i * 2, WALK))); G();
+  for (const m of members) { m.faceHold = false; m.faceTarget = 0; }
+  player.faceHold = false;
+  await wait(400); G();
+  await tellStory(st, members, G);
+  state.heard.push(st.id); state.neighborsMet++;
+  // exit
+  await wait(400); G();
+  gest('a-wave', 1, false, lead); await wait(1200); G();
+  const exitX = side > 0 ? LW + 18 + 27 * (members.length - 1) : -18 - 27 * (members.length - 1);
+  control = true; roamBusy = false;
+  await Promise.all(members.map((m, i) => walkTo(m, exitX + side * i * 27, m.y, speed))); G();
+  neighbors = neighbors.filter(n => !members.includes(n));
+}
+async function tellStory(st, members, G) {
+  const nameOf = l => (l.who && members.find(m => m.name === l.who) ? l.who : members[0].name);
+  for (const l of [...st.hook, ...st.story, ...st.wisdom]) { await say(l.text, nameOf(l)); G(); }
+  const pr = st.prompt;
+  for (const l of pr.slice(0, -1)) { await say(l.text, nameOf(l)); G(); }
+  const q = pr[pr.length - 1];
+  const skipLabel = st.skipLabel.charAt(0).toUpperCase() + st.skipLabel.slice(1);
+  const a = await ask(q.text, {placeholder: 'a few words is fine', alt: skipLabel}, nameOf(q)); G();
+  const answered = !a.alt && classifyReply(a.text) === 'real';
+  await wait(600); G();
+  const reply = answered ? st.answered : st.skipped;
+  for (let i = 0; i < reply.length; i++) {
+    if (answered && i === reply.length - 1) {
+      const fl = plantFlower(st.pillar, {answer: a.text, cast: st.cast, title: st.title, url: st.source && st.source.url});
+      fl.t = 0;
+    }
+    await say(reply[i].text, nameOf(reply[i])); G();
+  }
+  if (answered) toast('A flower grew. Tap it any time.');
 }
 
 // ---------- loop & boot ----------
@@ -1125,8 +1568,10 @@ function frame(now) {
 }
 $('replay').addEventListener('click', () => {
   modalEl.hidden = true; modalEl.innerHTML = ''; bubbleEl.hidden = true; catcher.hidden = true; sayState = null; choicesEl.innerHTML = ''; replyEl.hidden = true; youSay.hidden = true; youPending = false;
-  roamBusy = false; run();
+  roamBusy = false; $('fade').hidden = true; run();
 });
+$('visitBtn').addEventListener('click', openVisit);
+window.__proto = {state: () => state, neighbors: () => neighbors, player: () => player, envelope: () => envelope, flowers: () => state.flowers || [], toScreen: (x, y) => ({x: x * S, y: (y - cam.y) * S})}; // read-only hook for automated play-testing
 addEventListener('resize', resize);
 reset(); resize(); run();
 requestAnimationFrame(frame);

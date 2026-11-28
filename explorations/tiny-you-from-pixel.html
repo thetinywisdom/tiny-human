@@ -167,8 +167,8 @@ const MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), LEG_MAT = new
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
 { // cheeks sit low on the back, between the legs, just behind the body's back surface
-  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.3, t = thick(-d2(cx, by));
-  BUTT = [[cx - 0.27, by, -(t * 0.72), 0.32], [cx + 0.27, by, -(t * 0.72), 0.32]];
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.13, t = thick(-d2(cx, by + 0.1));
+  BUTT = [[cx - 0.27, by, -(t * 0.7 + 0.04), 0.3], [cx + 0.27, by, -(t * 0.7 + 0.04), 0.3]];
 }
 const BODY_GEO = bodyGeometry(96);
 

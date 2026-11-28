@@ -1,0 +1,301 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Grass Blade Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: a dusk sky page; five numbered specimen cards in one row on wide screens, stacked on phones. One visual world (the clearing at dusk), so a single theme by choice. */
+:root {
+  --sky-top: #b9b2dc;
+  --sky-mid: #ddcde3;
+  --horizon: #f4e0d6;
+  --ink: #3b3768;
+  --ink-soft: #6a6595;
+  --accent: #6a5fa6;
+  --glass: rgba(255, 255, 255, 0.38);
+  --glass-strong: rgba(255, 255, 255, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 10px 30px rgba(76, 62, 120, 0.14);
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+html { background: var(--horizon); }
+body {
+  margin: 0; min-height: 100%; color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 38%, var(--horizon) 78%) fixed, var(--horizon);
+}
+main {
+  max-width: 1360px; margin: 0 auto;
+  padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px;
+}
+header { display: grid; gap: 14px; }
+.eyebrow { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; text-wrap: balance; }
+.lede { margin: 0; max-width: 64ch; color: var(--ink-soft); font-size: 16px; }
+.glass {
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+}
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 12px; border-radius: 20px; width: fit-content; max-width: 100%; box-sizing: border-box; }
+.seg { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.seg-label { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-right: 6px; }
+.seg button {
+  font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); background: transparent; border: 1px solid transparent;
+  padding: 6px 12px; border-radius: 999px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--glass-strong); border-color: var(--glass-edge); color: var(--accent); box-shadow: 0 2px 8px rgba(76, 62, 120, 0.12); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.card { border-radius: 24px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.stage { position: relative; aspect-ratio: 4 / 3; max-width: 100%; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 30%, var(--horizon) 55%); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.num {
+  position: absolute; top: 12px; left: 12px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; font-size: 16px; color: var(--accent);
+}
+.info { padding: 14px 16px 18px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.info h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.info p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tags span { font-size: 12px; font-weight: 700; color: var(--ink); background: var(--glass-strong); border: 1px solid var(--glass-edge); padding: 2px 9px; border-radius: 999px; }
+@media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } .card:last-child { grid-column: 1 / -1; } .card:last-child .stage { aspect-ratio: 16 / 7; } }
+@media (min-width: 1100px) { .grid { grid-template-columns: repeat(5, 1fr); } .card:last-child { grid-column: auto; } .card:last-child .stage, .stage { aspect-ratio: 3 / 4; } }
+.foot { margin: 0; color: var(--ink-soft); font-size: 14px; max-width: 70ch; }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">Tiny Wisdom · the clearing</p>
+    <h1>Grass blades, five ways</h1>
+    <p class="lede">One style, five blade shapes. Every blade has a rounded tip, fades from deep sage at the root to pale mint at the tip, and catches a faint lilac rim from the sky. The breeze rolls through as soft waves. Tell me a number, or mix two.</p>
+    <div class="controls glass">
+      <div class="seg" role="group" aria-label="View">
+        <span class="seg-label">View</span>
+        <button type="button" id="v-blade" data-view="blade" aria-pressed="false">One blade</button>
+        <button type="button" id="v-close" data-view="close" aria-pressed="true">Close up</button>
+        <button type="button" id="v-game" data-view="game" aria-pressed="false">In the game</button>
+      </div>
+      <div class="seg" role="group" aria-label="Breeze">
+        <span class="seg-label">Breeze</span>
+        <button type="button" id="w-still" data-wind="0.15" aria-pressed="false">Still</button>
+        <button type="button" id="w-breeze" data-wind="0.6" aria-pressed="true">Breeze</button>
+        <button type="button" id="w-gusty" data-wind="1.1" aria-pressed="false">Gusty</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="grid" aria-label="Blade variations">
+    <article class="card glass" data-v="0">
+      <div class="stage"><canvas aria-label="Ribbon grass swaying"></canvas><span class="num glass">1</span></div>
+      <div class="info"><h2>Ribbon</h2><p>The classic. A long, soft blade with a gentle forward arc and a slight twist, so the light rolls along it.</p><div class="tags"><span>Tall</span><span>Calm</span></div></div>
+    </article>
+    <article class="card glass" data-v="1">
+      <div class="stage"><canvas aria-label="Curl grass swaying"></canvas><span class="num glass">2</span></div>
+      <div class="info"><h2>Curl</h2><p>Slim blades whose tips roll over into a small hook. Reads playful and hand-made, like a sketch.</p><div class="tags"><span>Medium</span><span>Playful</span></div></div>
+    </article>
+    <article class="card glass" data-v="2">
+      <div class="stage"><canvas aria-label="Leaf grass swaying"></canvas><span class="num glass">3</span></div>
+      <div class="info"><h2>Leaf</h2><p>Short and wide with a folded midrib. One half catches the light and the other stays in soft shade.</p><div class="tags"><span>Short</span><span>Crisp</span></div></div>
+    </article>
+    <article class="card glass" data-v="3">
+      <div class="stage"><canvas aria-label="Tuft grass swaying"></canvas><span class="num glass">4</span></div>
+      <div class="info"><h2>Tuft</h2><p>Three chubby, round-tipped blades from one root. Plump and soft, like Tiny You's mitten hands.</p><div class="tags"><span>Short</span><span>Cute</span></div></div>
+    </article>
+    <article class="card glass" data-v="4">
+      <div class="stage"><canvas aria-label="Dew grass swaying"></canvas><span class="num glass">5</span></div>
+      <div class="info"><h2>Dew</h2><p>Thin blades that droop at the tip, some holding a small bead of dew that glows in the evening light.</p><div class="tags"><span>Tall</span><span>Dreamy</span></div></div>
+    </article>
+  </section>
+  <p class="foot">"In the game" uses the same camera height and angle as the onboarding, so you can judge how each blade reads at play size. "One blade" turns a single blade slowly so you can see its shape from every side.</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone = innerWidth < 700;
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const NOISE = 'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' +
+  ' float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }';
+
+// ---------- one blade: a ribbon swept along a bending centreline, with a soft V cross-section ----------
+// theta(s): lean from vertical along the blade (s = 0 root, 1 tip); twist(s): roll around the centreline
+function blade({len = 1, S = 8, w0 = 0.07, k = 3, theta, twist = () => 0, fold = 0.25, yaw = 0}){
+  const pos = [], h = [], idx = [];
+  let cy = 0, cz = 0;
+  S = Math.round(S * 1.5) + 4;
+  const sAt = i => Math.sin(Math.min(1, i / S) * Math.PI / 2); // rings bunch up toward the tip so it closes in a smooth round curve
+  for (let i = 0; i <= S; i++){
+    const s = sAt(i), th = theta(s), tw = twist(s);
+    // rounded tip (elliptical close), slightly pinched root
+    const w = w0 * (1 - 0.3 * s) * Math.sqrt(Math.max(0, 1 - Math.pow(s, k))) * (0.7 + 0.3 * Math.min(1, s * 5));
+    const B = [0, Math.sin(th), -Math.cos(th)];
+    const side = [Math.cos(tw), Math.sin(tw) * B[1], Math.sin(tw) * B[2]];
+    const nn = [-Math.sin(tw), Math.cos(tw) * B[1], Math.cos(tw) * B[2]];
+    for (const sg of [-1, 0, 1]){
+      const e = sg ? 1 : 0;
+      pos.push(sg * side[0] * w + e * nn[0] * fold * w, cy + sg * side[1] * w + e * nn[1] * fold * w, cz + sg * side[2] * w + e * nn[2] * fold * w);
+      h.push(s);
+    }
+    if (i < S){
+      const a = i * 3;
+      idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
+      const s1 = sAt(i + 1), thm = theta((s + s1) / 2);
+      cy += Math.cos(thm) * len * (s1 - s); cz += Math.sin(thm) * len * (s1 - s);
+    }
+  }
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  for (let i = 0; i < pos.length; i += 3){ const x = pos[i], z = pos[i + 2]; pos[i] = c * x + sn * z; pos[i + 2] = -sn * x + c * z; }
+  const tip = [sn * cz, cy, c * cz];
+  return {pos, h, idx, glow: h.map(() => 0), cen: pos.slice(), tip};
+}
+function bead(center, r){
+  const g = new THREE.SphereGeometry(r, 12, 9), p = g.getAttribute('position');
+  const pos = [], h = [], glow = [], cen = [];
+  for (let i = 0; i < p.count; i++){ pos.push(p.getX(i) + center[0], p.getY(i) + center[1], p.getZ(i) + center[2]); h.push(1); glow.push(1); cen.push(...center); }
+  return {pos, h, idx: Array.from(g.index.array), glow, cen};
+}
+function merge(parts){
+  const pos = [], h = [], idx = [], glow = [], cen = [];
+  for (const p of parts){ const o = pos.length / 3; pos.push(...p.pos); h.push(...p.h); glow.push(...p.glow); cen.push(...p.cen); idx.push(...p.idx.map(i => i + o)); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 1));
+  g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glow, 1));
+  g.setAttribute('aC', new THREE.Float32BufferAttribute(cen, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+// ---------- the five variations ----------
+const VARIANTS = [
+  {name: 'Ribbon', h: [0.26, 0.44], dens: 1,
+   geo: () => merge([blade({S: 9, w0: 0.075, k: 4, theta: s => 0.12 + 0.55 * Math.pow(s, 1.6), twist: s => 0.6 * s, fold: 0.3})])},
+  {name: 'Curl', h: [0.24, 0.4], dens: 1,
+   geo: () => merge([blade({S: 18, w0: 0.06, k: 4, theta: s => 0.08 + 0.25 * s + 3.8 * Math.pow(sm(0.42, 1, s), 2), twist: s => 0.15 * s, fold: 0.25})])},
+  {name: 'Leaf', h: [0.16, 0.28], dens: 0.8,
+   geo: () => merge([blade({S: 8, w0: 0.16, k: 2.4, theta: s => 0.25 + 0.7 * s * s, twist: s => 0.25 * s, fold: 0.75})])},
+  {name: 'Tuft', h: [0.18, 0.3], dens: 0.42,
+   geo: () => merge([
+     blade({len: 0.78, yaw: -0.85, S: 7, w0: 0.13, k: 4, theta: s => 0.45 + 0.35 * s * s, fold: 0.4}),
+     blade({len: 1.0, yaw: 0.1, S: 8, w0: 0.14, k: 4, theta: s => 0.16 + 0.3 * s * s, fold: 0.4}),
+     blade({len: 0.86, yaw: 1.05, S: 7, w0: 0.13, k: 4, theta: s => 0.42 + 0.4 * s * s, fold: 0.4})])},
+  {name: 'Dew', h: [0.28, 0.46], dens: 1,
+   geo: () => { const b = blade({S: 12, w0: 0.045, k: 3, theta: s => 0.1 + 1.35 * Math.pow(s, 2.2), twist: s => 0.3 * s, fold: 0.25});
+     const r = 0.05; return merge([b, bead([b.tip[0], b.tip[1] - r * 0.75, b.tip[2] + r * 0.2], r)]); }},
+];
+
+const PAL = {base: '#5f8d68', tip: '#d9edc2', warm: '#e8e2a2', mist: '#f3e4f6', sheen: '#fff4e2', dew: '#fffbf2', fog: '#f4e0d6', ground: '#8fb486', groundLight: '#a9c99b'};
+const SUN = new THREE.Vector3(-0.45, 0.75, 0.5).normalize();
+
+function grassMaterial(){
+  return new THREE.ShaderMaterial({side: THREE.DoubleSide,
+    uniforms: {uT: {value: 0}, uWind: {value: 0.6}, uBase: {value: new THREE.Color(PAL.base)}, uTip: {value: new THREE.Color(PAL.tip)}, uWarm: {value: new THREE.Color(PAL.warm)},
+      uMist: {value: new THREE.Color(PAL.mist)}, uSheen: {value: new THREE.Color(PAL.sheen)}, uDew: {value: new THREE.Color(PAL.dew)}, uFog: {value: new THREE.Color(PAL.fog)},
+      uFogN: {value: 3}, uFogF: {value: 12}, uSun: {value: SUN}},
+    vertexShader: 'attribute float aH; attribute float aGlow; attribute vec3 aC; attribute vec3 aOff; attribute vec2 aSc; attribute float aPh; attribute float aTint;' +
+      ' uniform float uT; uniform float uWind; varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW; ' + NOISE +
+      ' void main(){ float keep = aGlow > 0.5 ? step(0.7, aTint) : 1.0; vec3 p = mix(aC, position, keep); vec3 n = normal;' +
+      ' p *= aSc.x; p.x *= aSc.y; float c = cos(aOff.z), s = sin(aOff.z); p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;' +
+      ' vec3 root = (modelMatrix * vec4(aOff.x, 0.0, aOff.y, 1.0)).xyz; p *= smoothstep(0.35, 0.85, distance(root.xz, cameraPosition.xz));' +
+      ' vec2 W = normalize(vec2(1.0, 0.35)); float g = smoothstep(0.35, 0.95, vnoise(aOff.xy * 0.45 - W * uT * (0.5 + 0.5 * uWind)));' +
+      ' float sway = (0.06 + 0.42 * g) * uWind + sin(uT * 1.9 + aPh + dot(aOff.xy, W) * 1.3) * 0.045 * (0.35 + uWind);' +
+      ' float b = aH * aH * sway; p.xz += W * b * aSc.x; p.y -= 0.5 * b * b * aSc.x;' +
+      ' vec4 w = modelMatrix * vec4(p.x + aOff.x, p.y, p.z + aOff.y, 1.0); vN = normalize(mat3(modelMatrix) * n); vW = w.xyz; vH = aH; vGlow = aGlow * keep; vTint = aTint; vGust = g * uWind;' +
+      ' gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uWarm; uniform vec3 uMist; uniform vec3 uSheen; uniform vec3 uDew; uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform vec3 uSun;' +
+      ' varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW;' +
+      ' void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);' +
+      ' float wrap = clamp(dot(n, uSun) * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uBase, uTip, smoothstep(0.0, 1.0, vH)); col = mix(col, uWarm, vTint * 0.22) * (0.92 + 0.14 * vTint);' +
+      ' float ao = mix(0.6, 1.0, smoothstep(0.0, 0.5, vH)); vec3 lit = col * (0.62 + 0.5 * wrap) * ao; float rim = pow(1.0 - abs(dot(n, v)), 3.0);' +
+      ' lit += uMist * rim * 0.22 * vH; lit += uSheen * vGust * vH * vH * 0.16; vec3 dew = uDew * (0.72 + 0.3 * wrap) + uMist * rim * 0.5 + uTip * (1.0 - rim) * 0.08; lit = mix(lit, dew, vGlow);' +
+      ' float f = smoothstep(uFogN, uFogF, length(vW - cameraPosition)); gl_FragColor = vec4(mix(lit, uFog, f), 1.0); }'});
+}
+function groundMaterial(){
+  return new THREE.ShaderMaterial({
+    uniforms: {uA: {value: new THREE.Color(PAL.ground)}, uB: {value: new THREE.Color(PAL.groundLight)}, uFog: {value: new THREE.Color(PAL.fog)}, uFogN: {value: 3}, uFogF: {value: 12}, uR: {value: 9}},
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uA; uniform vec3 uB; uniform vec3 uFog; uniform float uFogN; uniform float uFogF; uniform float uR; varying vec3 vW; ' + NOISE +
+      ' void main(){ vec3 c = mix(uA, uB, vnoise(vW.xz * 0.6) * 0.7 + vnoise(vW.xz * 2.3) * 0.3); c *= 1.0 - 0.14 * smoothstep(uR + 0.5, uR - 1.0, length(vW.xz));' +
+      ' float f = smoothstep(uFogN, uFogF, length(vW - cameraPosition)); gl_FragColor = vec4(mix(c, uFog, f), 1.0); }'});
+}
+
+// scatter instances over a disc
+function instanced(geo, list){
+  const g = new THREE.InstancedBufferGeometry(); g.index = geo.index;
+  for (const n of ['position', 'normal', 'aH', 'aGlow', 'aC']) g.setAttribute(n, geo.getAttribute(n));
+  const N = list.length, off = new Float32Array(N * 3), sc = new Float32Array(N * 2), ph = new Float32Array(N), tint = new Float32Array(N);
+  list.forEach((b, i) => { off.set([b.x, b.z, b.r], i * 3); sc.set([b.h, b.w], i * 2); ph[i] = b.ph; tint[i] = b.t; });
+  g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aSc', new THREE.InstancedBufferAttribute(sc, 2));
+  g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 1));
+  g.instanceCount = N; return g;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const FIELD_R = 9, BASE_N = phone ? 3800 : 6500;
+
+const VIEWS = {
+  close: {pos: [0, 0.36, 1.3], look: [0, 0.16, 0], fov: 40, fogN: 2.5, fogF: 11, orbit: 0.35},
+  game: {pos: [0, 6.4, 11.4], look: [0, 0, 0], fov: 40, fogN: 13, fogF: 30, orbit: 0.12},
+  blade: {pos: [0, 0.62, 2.0], look: [0, 0.45, 0], fov: 36, fogN: 6, fogF: 20, orbit: 0},
+};
+const state = {view: 'close', wind: 0.6};
+
+const cards = [...document.querySelectorAll('.card')].map((el, ci) => {
+  const V = VARIANTS[+el.dataset.v], canvas = el.querySelector('canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.02, 80);
+  const gmat = groundMaterial(), ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), gmat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const geo = V.geo(), mat = grassMaterial();
+  const list = [], N = Math.round(BASE_N * V.dens);
+  for (let i = 0; i < N; i++){
+    const r = Math.sqrt(rnd()) * FIELD_R, a = rnd() * Math.PI * 2;
+    list.push({x: Math.cos(a) * r, z: Math.sin(a) * r, r: rnd() * Math.PI * 2, h: V.h[0] + (V.h[1] - V.h[0]) * Math.pow(rnd(), 1.3), w: 0.85 + rnd() * 0.3, ph: rnd() * 6.28, t: rnd()});
+  }
+  const field = new THREE.Mesh(instanced(geo, list), mat); field.frustumCulled = false; scene.add(field);
+  const one = new THREE.Mesh(instanced(geo, [{x: 0, z: 0, r: 0.4, h: 1, w: 1, ph: 0, t: 0.9}]), mat); one.frustumCulled = false; scene.add(one);
+  const card = {el, renderer, scene, camera, mat, gmat, field, one, visible: true, phase: ci * 1.3, w: 0, h: 0};
+  new IntersectionObserver(es => { card.visible = es[0].isIntersecting; }).observe(canvas);
+  return card;
+});
+
+function applyView(card){
+  const v = VIEWS[state.view];
+  card.field.visible = state.view !== 'blade'; card.one.visible = state.view === 'blade';
+  card.camera.fov = v.fov; card.camera.updateProjectionMatrix();
+  for (const m of [card.mat, card.gmat]){ m.uniforms.uFogN.value = v.fogN; m.uniforms.uFogF.value = v.fogF; }
+}
+cards.forEach(applyView);
+
+function press(group, btn){ group.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); }
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { state.view = b.dataset.view; press(b.parentElement, b); cards.forEach(applyView); }));
+document.querySelectorAll('[data-wind]').forEach(b => b.addEventListener('click', () => { state.wind = +b.dataset.wind; press(b.parentElement, b); }));
+
+let windNow = state.wind; const t0 = performance.now(); let last = t0;
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const t = (now - t0) / 1000;
+  windNow += (state.wind * (reduce ? 0.35 : 1) - windNow) * Math.min(1, dt * 1.5);
+  const v = VIEWS[state.view];
+  for (const c of cards){
+    if (!c.visible) continue;
+    const cw = c.renderer.domElement.clientWidth, chh = c.renderer.domElement.clientHeight;
+    if (cw !== c.w || chh !== c.h){ c.w = cw; c.h = chh; c.renderer.setSize(cw, chh, false); c.camera.aspect = cw / Math.max(1, chh); c.camera.updateProjectionMatrix(); }
+    const a = reduce ? 0 : Math.sin(t * 0.13 + c.phase) * v.orbit, cosA = Math.cos(a), sinA = Math.sin(a);
+    c.camera.position.set(v.pos[0] * cosA + v.pos[2] * sinA, v.pos[1], -v.pos[0] * sinA + v.pos[2] * cosA);
+    c.camera.lookAt(v.look[0], v.look[1], v.look[2]);
+    c.one.rotation.y = reduce ? 0.6 : t * 0.35 + c.phase;
+    c.mat.uniforms.uT.value = t; c.mat.uniforms.uWind.value = windNow;
+    c.renderer.render(c.scene, c.camera);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__lab = {cards, state};
+})();
+</script>
+</body></html>

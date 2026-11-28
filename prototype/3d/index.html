@@ -606,13 +606,15 @@ const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
 function updateCharacter(ch, dt, now, cameraPos){
   ch.root.visible = ch.visible;
   if (!ch.visible) return;
-  // walking along a path
-  ch.moving = false;
+  // walking along a path (the joystick moves the player before this runs, so walking is read from distance travelled)
   if (ch.path){
     const dx = ch.path.x - ch.x, dz = ch.path.z - ch.z, d = Math.hypot(dx, dz), step = ch.path.speed * dt;
     if (d <= step){ moveChar(ch, dx, dz); const r = ch.path.r; ch.path = null; r(); }
     else moveChar(ch, dx / d * step, dz / d * step);
   }
+  const moved = ch.dist - (ch.lastDist === undefined ? ch.dist : ch.lastDist); ch.lastDist = ch.dist;
+  ch.moving = moved > 1e-5;
+  ch.walkW = (ch.walkW || 0) + ((ch.moving ? 1 : 0) - (ch.walkW || 0)) * Math.min(1, dt * (ch.moving ? 12 : 6));
   // turning: toward where it walks; after a moment of stillness, back toward you
   if (ch.moving){ ch.stillT = 0; }
   else { ch.stillT += dt; if (ch.faceYou && ch.stillT > 0.6) ch.yawTarget = Math.atan2(cameraPos.x - ch.x, cameraPos.z - ch.z); }
@@ -625,11 +627,11 @@ function updateCharacter(ch, dt, now, cameraPos){
   const cyc = t % 10, kk = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * kk)) / 2, amp = 0.04 * calmK;
   // hop
   let hopY = 0; if (ch.hopT >= 0){ ch.hopT += dt; const k = ch.hopT / 0.55; if (k >= 1) ch.hopT = -1; else hopY = Math.sin(k * Math.PI) * 0.45; }
-  const walkPh = ch.dist / 0.95 * Math.PI * 2, walking = ch.moving;
+  const STRIDE = 0.8, walkPh = ch.dist / STRIDE * Math.PI * 2, wk = ch.walkW;
   const drop = W.squat * 0.2 + W.grab * 0.3 + W.sit * 0.5;
-  ch.body.position.y = -drop + hopY + (walking ? Math.abs(Math.sin(walkPh)) * 0.06 : 0) + W.cheer * Math.abs(Math.sin(t * 7)) * 0.05;
+  ch.body.position.y = -drop + hopY + (Math.abs(Math.cos(walkPh)) - 0.5) * 0.07 * wk + W.cheer * Math.abs(Math.sin(t * 7)) * 0.05;
   ch.body.rotation.x = W.squat * 0.07 + W.grab * 0.14 - W.look * 0.24;
-  ch.body.rotation.z = (walking ? Math.sin(walkPh) * 0.035 : 0) + W.sheep * 0.09;
+  ch.body.rotation.z = Math.sin(walkPh) * 0.06 * wk + W.sheep * 0.09; ch.body.rotation.y = Math.sin(walkPh) * 0.05 * wk;
   ch.body.scale.set(1 - amp * 0.5 * breath, 1 + amp * breath, 1 - amp * 0.5 * breath);
   ch.haze.scale.setScalar(1.07 + breath * 0.04);
   // mouth
@@ -638,7 +640,12 @@ function updateCharacter(ch, dt, now, cameraPos){
   ch.calm.visible = m === 'calm'; ch.happy.visible = m === 'happy'; ch.oh.visible = m === 'oh';
   // legs: straight dark sticks from the underside of the body to small feet
   for (const L of ch.legs){
-    const p = walkPh + (L.s > 0 ? Math.PI : 0), lift = walking ? Math.max(0, Math.sin(p)) * 0.18 : 0, fz = walking ? Math.cos(p) * 0.12 : 0;
+    // planted gait: in stance the foot slides back exactly as fast as the body moves forward, so it stays put on the ground
+    const A = STRIDE / 4, ph = ((ch.dist / STRIDE + (L.s > 0 ? 0.5 : 0)) % 1 + 1) % 1;
+    let fz, lift;
+    if (ph < 0.5){ fz = A * (1 - 4 * ph); lift = 0; }
+    else { const q = (ph - 0.5) * 2; fz = -A + 2 * A * (0.5 - 0.5 * Math.cos(Math.PI * q)); lift = Math.sin(Math.PI * q) * 0.14; }
+    fz *= wk; lift *= wk;
     const hip = new THREE.Vector3(L.x, L.top * ch.body.scale.y + ch.body.position.y, 0);
     const standFoot = new THREE.Vector3(L.x, SHAPE.groundY + 0.05 + lift + hopY * 0.7, 0.02 + fz);
     const sitFoot = new THREE.Vector3(L.x * 1.15, SHAPE.groundY + 0.06, 0.75);
@@ -648,10 +655,10 @@ function updateCharacter(ch, dt, now, cameraPos){
     L.foot.position.set(foot.x + L.s * 0.06 * (1 - W.sit), foot.y - 0.02, foot.z + 0.03); L.foot.scale.set(0.11, 0.05, 0.09);
   }
   // arms: dark lines from the body's side to cloud mittens; each pose pulls the hands somewhere
-  const bodyY = ch.body.position.y, swingK = walking ? 1 : 0;
+  const bodyY = ch.body.position.y, swingK = wk;
   for (const A of ch.arms){
     const right = A.s > 0;
-    let h = A.rest.clone(); h.y += bodyY * 0.85 + breath * 0.03 * calmK; h.z += swingK * -Math.cos(walkPh + (right ? 0 : Math.PI)) * 0.2;
+    let h = A.rest.clone(); h.y += bodyY * 0.85 + breath * 0.03 * calmK; h.z += swingK * Math.cos(walkPh + (right ? 0 : Math.PI)) * 0.2; h.y += swingK * Math.abs(Math.cos(walkPh)) * 0.03;
     const mixTo = (v, w) => { if (w > 0.001) h.lerp(v, w); };
     mixTo(new THREE.Vector3(A.s * 1.25, SHAPE.groundY + 0.2, 0.15), W.sit);
     mixTo(new THREE.Vector3(A.s * 0.95, 0.85 + Math.abs(Math.sin(t * 7)) * 0.08, 0.25), W.cheer);

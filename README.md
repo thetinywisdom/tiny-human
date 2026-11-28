@@ -20,6 +20,7 @@ This repo holds the product plan, the launch content and a playable prototype of
 | [`explorations/tiny-you-mist-shapes.html`](explorations/tiny-you-mist-shapes.html) | Evening Mist in three shapes (Classic, Mochi, Tall), with hands and legs or legs only |
 | [`explorations/tiny-you-shape-lab.html`](explorations/tiny-you-shape-lab.html) | Shape lab: generates numbered, asymmetric mist clouds to browse, keep and shuffle |
 | [`explorations/tiny-you-from-pixel.html`](explorations/tiny-you-from-pixel.html) | **Current direction:** the pixel cloud's exact outline inflated into 3D Evening Mist, with hands and legs or legs only |
+| [`explorations/grass-blades.html`](explorations/grass-blades.html) | Grass redo, step one: five blade shapes in one style (Ribbon, Curl, Leaf, Tuft, Dew), swaying, viewable as one blade, close up or at game scale |
 | [`tools/stories_to_json.py`](tools/stories_to_json.py) | Turns the stories file into the JSON the prototype embeds |
 | [`exports/pebble-pickup/`](exports/pebble-pickup) | Pebble pickup animation handoff for illustration: sprite sheets, frames, timing and a brief |
 

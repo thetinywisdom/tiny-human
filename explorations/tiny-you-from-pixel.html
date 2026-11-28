@@ -181,8 +181,8 @@ function study(el){
   body.add(new THREE.Mesh(BODY_GEO, BODY_MAT));
   const haze = new THREE.Mesh(BODY_GEO, HAZE_MAT); haze.scale.setScalar(1.07); body.add(haze);
   // the only feature is the mouth, where the pixel mouth is: a small calm smile, or an open happy smile
-  const calmMouth = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 8, 24, Math.PI * .62), MOUTH_MAT); calmMouth.rotation.z = Math.PI * 1.19;
-  const happyMouth = new THREE.Mesh(new THREE.CircleGeometry(0.085, 28, Math.PI, Math.PI), MOUTH_MAT); happyMouth.scale.set(1, 0.8, 1);
+  const calmMouth = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 10, 32, Math.PI * .62), MOUTH_MAT); calmMouth.rotation.z = Math.PI * 1.19;
+  const happyMouth = new THREE.Mesh(new THREE.CircleGeometry(0.14, 32, Math.PI, Math.PI), MOUTH_MAT); happyMouth.scale.set(1, 0.8, 1);
   const mh = new THREE.Group(); mh.add(calmMouth, happyMouth); onFront(mh, SHAPE.mouthX, SHAPE.mouthY + 0.03); body.add(mh);
   // legs where the pixel legs are
   const legs = SHAPE.legsX.map((x, i) => { const leg = new THREE.Mesh(LEG, LEG_MAT), foot = new THREE.Mesh(SPHERE, LEG_MAT); root.add(leg, foot); return {x, s: i ? 1 : -1, top: bottomAt(x), leg, foot}; });

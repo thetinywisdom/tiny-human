@@ -412,7 +412,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // palette (sRGB): void white → soft dusk clearing
 const COL = {voidBg: '#ffffff', skyTop: '#a9a6d6', skyMid: '#d9c6df', horizon: '#f5ddd2', fog: '#efe2dc',
-  grassBase: '#5f8d68', grassTip: '#d9edc2', ground: '#8fb486', groundLight: '#a9c99b', trunk: '#8a7262',
+  grassBase: '#88ad80', grassTip: '#c6dcb0', ground: '#9dbd90', groundLight: '#adcb9f', trunk: '#8a7262',
   leafA: '#8fb284', leafB: '#a5c493', leafC: '#7b9f74', pine: '#6f9874', rock: '#a7a19a', mail: '#c9786a', post: '#8a7262'};
 const world = {bloom: 0, bloomR: 0, bloomCenter: new THREE.Vector2(0, 0), skyMix: 0, wind: 0, t: 0};
 
@@ -484,7 +484,7 @@ const GRASS = (() => {
     return g;
   }
   const dew = blade({S: 5, w0: 0.045, k: 3, theta: s => 0.1 + 1.35 * Math.pow(s, 2.2), twist: s => 0.3 * s, fold: 0.25});
-  const R_BEAD = 0.05;
+  const R_BEAD = 0.035;
   const DEW_GEO = merge([dew]), BEAD_GEO = merge([bead([dew.tip[0], dew.tip[1] - R_BEAD * 0.75, dew.tip[2] + R_BEAD * 0.2], R_BEAD)]);
   const TUFT_GEO = merge([
     blade({len: 0.78, yaw: -0.85, S: 3, w0: 0.13, k: 4, theta: s => 0.45 + 0.35 * s * s, fold: 0.4}),
@@ -496,7 +496,7 @@ const GRASS = (() => {
   const ND = small ? 5200 : 8000, NT = small ? 1800 : 2800;
   const disc = () => { const r = Math.sqrt(Math.random()) * R, a = Math.random() * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
   const dewList = [], tuftList = [];
-  for (let i = 0; i < ND; i++){ const [x, z] = disc(); dewList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.28 + 0.18 * Math.pow(Math.random(), 1.3), w: 1.0 + Math.random() * 0.35, ph: Math.random() * 6.28, t: Math.random()}); }
+  for (let i = 0; i < ND; i++){ const [x, z] = disc(); dewList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.2 + 0.14 * Math.pow(Math.random(), 1.3), w: 1.0 + Math.random() * 0.3, ph: Math.random() * 6.28, t: Math.random()}); }
   // a tuft goes where the nearest dew blade is a little way off, so they sit between blades rather than on top of them
   const cell = 0.5, grid = new Map(), key = (x, z) => Math.floor(x / cell) + ',' + Math.floor(z / cell);
   for (const b of dewList){ const k = key(b.x, b.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }
@@ -504,9 +504,9 @@ const GRASS = (() => {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get((cx + i) + ',' + (cz + j)) || []) best = Math.min(best, Math.hypot(b.x - x, b.z - z)); return best; };
   for (let tries = 0; tuftList.length < NT && tries < NT * 8; tries++){
     const [x, z] = disc(); if (gap(x, z) < 0.09) continue;
-    tuftList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.17 + 0.12 * Math.pow(Math.random(), 1.2), w: 0.9 + Math.random() * 0.25, ph: Math.random() * 6.28, t: Math.random()});
+    tuftList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.13 + 0.09 * Math.pow(Math.random(), 1.2), w: 0.9 + Math.random() * 0.25, ph: Math.random() * 6.28, t: Math.random()});
   }
-  const beadList = dewList.filter(b => b.t > 0.7);
+  const beadList = dewList.filter(b => b.t > 0.93);
 
   function instanced(geo, list){
     const g = new THREE.InstancedBufferGeometry(); g.index = geo.index;
@@ -520,7 +520,7 @@ const GRASS = (() => {
   const mat = new THREE.ShaderMaterial({side: THREE.DoubleSide,
     uniforms: {uT: {value: 0}, uC: {value: world.bloomCenter}, uR: {value: 0}, uWind: {value: 0},
       uBase: {value: new THREE.Color(COL.grassBase)}, uTip: {value: new THREE.Color(COL.grassTip)}, uWarm: {value: new THREE.Color('#e8e2a2')},
-      uMist: {value: new THREE.Color('#f3e4f6')}, uSheen: {value: new THREE.Color('#fff4e2')}, uDew: {value: new THREE.Color('#fffbf2')},
+      uMist: {value: new THREE.Color('#f3e4f6')}, uSheen: {value: new THREE.Color('#fff4e2')}, uDew: {value: new THREE.Color('#fffbf2')}, uGround: {value: new THREE.Color(COL.ground).lerp(new THREE.Color(COL.groundLight), 0.4)},
       uSun: {value: new THREE.Vector3(-0.45, 0.75, 0.5).normalize()}, fogC: {value: new THREE.Color(COL.voidBg)}, fogN: {value: 22}, fogF: {value: 70}},
     vertexShader: 'attribute float aH; attribute float aGlow; attribute vec3 aOff; attribute vec2 aSc; attribute float aPh; attribute float aTint;' +
       ' uniform float uT; uniform vec2 uC; uniform float uR; uniform float uWind; varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW; ' + NOISE +
@@ -532,14 +532,14 @@ const GRASS = (() => {
       ' float b = aH * aH * sway * grow; p.xz += W * b * aSc.x; p.y -= 0.5 * b * b * aSc.x;' +
       ' vec4 w = vec4(p.x + aOff.x, p.y, p.z + aOff.y, 1.0); vN = n; vW = w.xyz; vH = aH; vGlow = aGlow; vTint = aTint; vGust = g * uWind;' +
       ' gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uWarm; uniform vec3 uMist; uniform vec3 uSheen; uniform vec3 uDew; uniform vec3 uSun; uniform vec3 fogC; uniform float fogN; uniform float fogF;' +
+    fragmentShader: 'uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uWarm; uniform vec3 uMist; uniform vec3 uSheen; uniform vec3 uDew; uniform vec3 uGround; uniform vec3 uSun; uniform vec3 fogC; uniform float fogN; uniform float fogF;' +
       ' varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW;' +
       ' void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);' +
-      ' float wrap = clamp(dot(n, uSun) * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uBase, uTip, smoothstep(0.0, 1.0, vH)); col = mix(col, uWarm, vTint * 0.22) * (0.92 + 0.14 * vTint);' +
-      ' float ao = mix(0.6, 1.0, smoothstep(0.0, 0.5, vH)); vec3 lit = col * (0.62 + 0.5 * wrap) * ao; float rim = pow(1.0 - abs(dot(n, v)), 3.0);' +
-      ' lit += uMist * rim * 0.22 * vH; lit += uSheen * vGust * vH * vH * 0.16;' +
-      ' vec3 dew = uDew * (0.72 + 0.3 * wrap) + uMist * rim * 0.5 + uTip * (1.0 - rim) * 0.08; lit = mix(lit, dew, vGlow);' +
-      ' float f = smoothstep(fogN, fogF, length(vW - cameraPosition)); gl_FragColor = vec4(mix(lit, fogC, f), 1.0); }'});
+      ' float wrap = clamp(dot(n, uSun) * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uBase, uTip, smoothstep(0.0, 1.0, vH)); col = mix(col, uWarm, vTint * 0.1) * (0.97 + 0.06 * vTint);' +
+      ' float ao = mix(0.86, 1.0, smoothstep(0.0, 0.5, vH)); vec3 lit = col * (0.84 + 0.2 * wrap) * ao; float rim = pow(1.0 - abs(dot(n, v)), 3.0);' +
+      ' lit += uMist * rim * 0.08 * vH; lit += uSheen * vGust * vH * vH * 0.07;' +
+      ' vec3 dew = mix(uTip, uDew, 0.55) * (0.9 + 0.12 * wrap) + uMist * rim * 0.2; lit = mix(lit, dew, vGlow);' +
+      ' float dist = length(vW - cameraPosition); lit = mix(lit, uGround, smoothstep(9.0, 22.0, dist) * 0.55); float f = smoothstep(fogN, fogF, dist); gl_FragColor = vec4(mix(lit, fogC, f), 1.0); }'});
   for (const [geo, list] of [[DEW_GEO, dewList], [TUFT_GEO, tuftList], [BEAD_GEO, beadList]]){
     const m = new THREE.Mesh(instanced(geo, list), mat); m.frustumCulled = false; scene.add(m);
   }

@@ -104,12 +104,17 @@ const thick = din => Math.sqrt(2 * RIM * din + BULGE * din * din) * DEPTH;
 function sdfBody(x, y, z){ const e = d2(x, y); return e >= 0 ? Math.hypot(e, z) : Math.abs(z) - thick(-e); }
 let BUTT = [];
 function sdf(x, y, z){
-  let d = sdfBody(x, y, z);
-  for (const [bx, by, bz, br] of BUTT){ // soft union, small blend so the cheeks keep their little crease
-    const di = Math.hypot(x - bx, (y - by) * 1.12, (z - bz) * 0.9) - br, k = 0.07, h = Math.max(k - Math.abs(d - di), 0);
-    d = Math.min(d, di) - h * h * 0.25 / k;
+  const d = sdfBody(x, y, z);
+  if (!BUTT.length) return d;
+  // the two cheeks meet each other with a tight blend (keeps the little crease)...
+  let butt = 1e9;
+  for (const [bx, by, bz, [rx, ry, rz]] of BUTT){
+    const di = (Math.hypot((x - bx) / rx, (y - by) / ry, (z - bz) / rz) - 1) * Math.min(rx, ry, rz), k = 0.035, h = Math.max(k - Math.abs(butt - di), 0);
+    butt = Math.min(butt, di) - h * h * 0.25 / k;
   }
-  return d;
+  // ...and the butt flows into the body with a wide, soft blend, so it reads as one shape
+  const K = 0.28, h = Math.max(K - Math.abs(d - butt), 0);
+  return Math.min(d, butt) - h * h * 0.25 / K;
 }
 function grad(x, y, z, e = 0.01){ return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); }
 function frontAt(x, y){ // the front surface point at (x, y)
@@ -167,8 +172,11 @@ const MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), LEG_MAT = new
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
 { // cheeks sit low on the back, between the legs, just behind the body's back surface
-  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.13, t = thick(-d2(cx, by + 0.1));
-  BUTT = [[cx - 0.27, by, -(t * 0.7 + 0.04), 0.3], [cx + 0.27, by, -(t * 0.7 + 0.04), 0.3]];
+  // two wide, flattish cheeks that together span the base from end to end, popping out only a little
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.17;
+  let L = 9, R = -9; for (let x = -2.5; x <= 2.5; x += 0.005) if (d2(x, by) < -0.04){ L = Math.min(L, x); R = Math.max(R, x); }
+  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.5, t = thick(-d2(mid, by + 0.1));
+  BUTT = [[mid - half * 0.52, by, -(t * 0.8), [rx, 0.28, 0.21]], [mid + half * 0.52, by, -(t * 0.8), [rx, 0.28, 0.21]]];
 }
 const BODY_GEO = bodyGeometry(96);
 

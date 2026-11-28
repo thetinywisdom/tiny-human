@@ -31,6 +31,18 @@ A **5×15 pixel mirror of the user**, not a needy pet.
 - **Horizontal evolution.** The world grows from what the user chooses to do, never from streaks or "levelling up."
 - **Visual style.** 5×15 pixel characters and environments, cozy retro/paper look, plenty of empty space, tactile micro-interactions.
 
+### The core loop: journaling by tending Tiny You
+**The main journaling act is talking with Tiny You.** Each entry is a short exchange: the cloud asks something small (or you just start), and you answer in a few words, or with one tap for your mood. It should feel like **growing and tending Tiny You, with no pressure**: every bit of attention helps it grow, and nothing you skip ever takes anything away.
+
+- **Showing up is enough.** A visit, a tap, one word or one mood all count. Little progress is better than no progress.
+- **Every day you share something becomes a cloud in the sky,** including mood-only days (as smaller clouds). The sky is your journal.
+- **Special kinds of entry** sit alongside the daily one: the **pebble** (something that's bugging you, carried until done or let go), the **neighbor prompt** (grows a flower) and the **time capsule** (a letter to future you).
+- In onboarding, the pebble is just the first taste of talking to the cloud. **It is not the main journaling act.**
+
+### Encouragement
+- **About what you wrote** (*"You've noticed a lot of small good things lately."*) and **that you came back** (*"Good to see you."*). Rare, specific and true.
+- **Never milestones or numbers:** no streaks, no counts, no "30 clouds!", no calendar grid with empty days.
+
 ### World structure
 - **Ground (the present).** A grass clearing ringed by trees. This is where the character walks, sits, carries a pebble, gets mail and meets neighbors.
 - **Sky (memories and perspective).** Pebbles you've let go float up as pixel clouds. Sealed Time Capsules show as golden stars. Swipe up to look.
@@ -52,6 +64,8 @@ A **5×15 pixel mirror of the user**, not a needy pet.
 ## 4. Features & Their Rules
 
 ### 4.1 Pick a Pebble *(Pillar 5)*
+*A special kind of entry for something that's bugging you. Not the main journaling act (see §2, the core loop).*
+
 - **One slot.** You carry one pebble at a time, shown as a tiny bump in the character's pocket.
 - **Lifecycle:** write it → carry it → choose **"Done it"**, **"Let it go"** or **"Still carrying."**
   - "Done it" or "Let it go" lifts the pebble into the sky as a memory cloud.
@@ -366,6 +380,9 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 23 | Neighbor walk-by | A neighbor is on screen about 14 s (walks in, pauses about 5 s away from you, walks on). If you don't tap, they just leave. The first one gets a soft hint: *"Someone's passing by…"* |
 | 24 | Flowers | Planted next to the cloud on the reply's last line; tap one to see your answer, the story it came from and a link to the full blog post |
 | 25 | Slips | Six slips rotate; each visit finds at most one. After two weeks or more away, the visit's event is a slip |
+| 26 | Main journaling act | **Talking with Tiny You**, and it should feel like growing and tending it with no pressure. The pebble was only the onboarding example; it becomes one special kind of entry |
+| 27 | Mood-only days | Count as entries and appear in the sky as smaller clouds |
+| 28 | Encouragement | About what you wrote, and that you came back. **Never milestones or numbers.** Showing up is enough; little progress is better than none |
 
 ---
 

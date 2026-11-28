@@ -59,7 +59,7 @@ footer{color:var(--muted);font-size:13px;max-width:72ch}
   </header>
   <div class="grid">
     <article class="study"><div class="stage pix" id="pix" aria-label="The original pixel cloud, idle animation"><canvas id="pixc"></canvas></div><div class="label"><b>Pixel original</b><span>From the Cloud Crew sheet, for reference</span></div></article>
-    <article class="study"><div class="stage gl" data-hands="1" aria-label="3D cloud with hands and legs"><div class="moves"></div></div><div class="label"><b>Hands &amp; legs</b><span>Mitten hands on thin arms, like the pixel version</span></div></article>
+    <article class="study"><div class="stage gl" data-hands="1" aria-label="3D cloud with hands and legs"><div class="moves"></div></div><div class="label"><b>Hands &amp; legs</b><span>Cloud mittens on thin dark arms, like the pixel version</span></div></article>
     <article class="study"><div class="stage gl" data-hands="0" aria-label="3D cloud with legs only"><div class="moves"></div></div><div class="label"><b>Legs only</b><span>Same body, simpler silhouette</span></div></article>
   </div>
   <footer>A shape study, not final art. The front view matches the pixel outline; depth and roundness are tunable.</footer>
@@ -252,7 +252,7 @@ function study(el){
       else { const swing = walking ? -Math.cos(ph + (A.s > 0 ? 0 : Math.PI)) * 0.16 : 0; hand = new THREE.Vector3(A.rest[0], A.rest[1] + body.position.y * 0.8 + breath * 0.03 * calmK, 0.16 + swing); }
       const mid = sh.clone().add(hand).multiplyScalar(0.5).add(new THREE.Vector3(A.s * 0.06, 0.07, 0));
       const end = hand.clone().sub(hand.clone().sub(mid).normalize().multiplyScalar(SHAPE.handR * 0.97));
-      A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, end]), 18, 0.03, 8, false), LIMB_MAT); root.add(A.tube);
+      A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, end]), 18, 0.026, 8, false), LEG_MAT); root.add(A.tube);
       A.hand.position.copy(hand);
     }
     pool.material.opacity = 0.3 + breath * 0.1; haze.scale.setScalar(1.07 + breath * 0.04);

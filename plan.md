@@ -395,7 +395,7 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 30 | Grooming expressions | Brian has prepared the expression art; use it rather than drawing new faces |
 | 31 | Character style | Moving from pixel art to **3D, Evening Mist style** (translucent, softly glowing, slow 4-in / 6-out breathing). Pixel art felt childish rather than calming. **Shape: follow the pixel cloud's own silhouette**, inflated into 3D (`explorations/tiny-you-from-pixel.html`). Generated and symmetrical shapes were rejected (they read as croissants and anatomy) |
 | 32 | **Face rule (Brian's ultimate rule)** | **Mouth only.** No eyes or any other facial feature. Expressions come from the mouth alone (small calm smile; open happy smile) |
-| 33 | Body details | A soft, cute butt (two rounded cheeks low on the back). Legs are thin, simple and dark like the pixel legs. Arms join the body and the mittens cleanly, with no overlap showing through the mist |
+| 33 | Body details | A soft, cute butt (two rounded cheeks low on the back). Arms and legs are thin, simple and dark like the pixel limbs; the mitten hands stay white cloud. Arms join the body and the mittens cleanly, with no overlap showing through the mist |
 
 ---
 

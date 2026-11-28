@@ -114,7 +114,7 @@ function sdf(x, y, z){
     butt = Math.min(butt, di) - h * h * 0.25 / k;
   }
   // ...and the butt flows into the body with a wide, soft blend, so it reads as one shape
-  const K = 0.22, h = Math.max(K - Math.abs(d - butt), 0);
+  const K = 0.2, h = Math.max(K - Math.abs(d - butt), 0);
   return Math.min(d, butt) - h * h * 0.25 / K;
 }
 function grad(x, y, z, e = 0.01){ return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); }
@@ -174,10 +174,10 @@ const glowTex = (() => { const c = document.createElement('canvas'); c.width = c
 const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
 { // cheeks sit low on the back, between the legs, just behind the body's back surface
   // two wide, flattish cheeks that together span the base from end to end, popping out only a little
-  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.24;
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.22;
   let L = 9, R = -9; for (let x = -2.5; x <= 2.5; x += 0.005) if (d2(x, by) < -0.04){ L = Math.min(L, x); R = Math.max(R, x); }
-  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.47, t = thick(-d2(mid, by + 0.05));
-  BUTT = [[mid - half * 0.5, by, -(t * 0.78), [rx, 0.24, 0.3], -0.3], [mid + half * 0.5, by, -(t * 0.78), [rx, 0.24, 0.3], -0.3]];
+  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.36, t = thick(-d2(mid, by + 0.05));
+  BUTT = [[mid - half * 0.36, by, -(t * 0.8), [rx, 0.22, 0.28], -0.3], [mid + half * 0.36, by, -(t * 0.8), [rx, 0.22, 0.28], -0.3]];
 }
 const BODY_GEO = bodyGeometry(96);
 

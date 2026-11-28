@@ -1,0 +1,1035 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Tiny Wisdom 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Layout: a full-screen 3D clearing; every word sits on frosted glass floating above it. */
+:root{
+  --ink:#27243a;
+  --ink-soft:#5d5873;
+  --glass:rgba(255,255,255,.34);
+  --glass-strong:rgba(255,255,255,.56);
+  --glass-edge:rgba(255,255,255,.75);
+  --glass-shadow:0 10px 36px rgba(52,44,96,.18), inset 0 1px 0 rgba(255,255,255,.7);
+  --accent:#6a5fa6;
+  --accent-ink:#ffffff;
+  --font-ui:'Nunito', 'Segoe UI', system-ui, sans-serif;
+  --font-hand:'Nunito', 'Segoe UI', system-ui, sans-serif;
+  color-scheme:light;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#ffffff;color:var(--ink);font-family:var(--font-ui);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100vw;height:100%;display:block}
+.glass{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%)}
+.chrome{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));z-index:5;font:600 12px/1 var(--font-ui);color:var(--ink-soft)}
+#beat{left:max(16px,env(safe-area-inset-left,0px));padding:7px 11px;border-radius:999px}
+#replay,#sound{padding:7px 12px;border-radius:999px;cursor:pointer;font:600 12px/1 var(--font-ui);color:var(--ink)}
+#replay{right:max(16px,env(safe-area-inset-right,0px))}
+#sound{right:calc(max(16px,env(safe-area-inset-right,0px)) + 92px)}
+#replay:focus-visible,#sound:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:4;padding:10px 16px;border-radius:999px;font:600 15px/1.2 var(--font-ui);color:var(--ink);text-align:center;max-width:calc(100vw - 32px);display:flex;flex-direction:column;align-items:center;gap:8px}
+#hint.show{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.7}50%{opacity:1}}
+#catcher{position:fixed;inset:0;z-index:6}
+.bubble{position:fixed;z-index:7;left:0;top:0;width:min(300px,calc(100vw - 32px));box-sizing:border-box;border-radius:22px;padding:13px 17px 14px;font:600 17px/1.4 var(--font-ui);color:var(--ink);--tail:50%}
+.bubble::after{content:"";position:absolute;left:var(--tail);bottom:-8px;width:16px;height:16px;transform:translateX(-50%) rotate(45deg);background:rgba(255,255,255,.6);border-right:1px solid var(--glass-edge);border-bottom:1px solid var(--glass-edge);border-bottom-right-radius:4px}
+.bubble.below::after{bottom:auto;top:-8px;border:0;border-left:1px solid var(--glass-edge);border-top:1px solid var(--glass-edge);border-radius:4px 0 0 0}
+.who{font:800 11px/1 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:5px}
+.more{position:absolute;right:13px;bottom:8px;font-size:11px;color:var(--ink-soft);animation:breathe 1.1s ease-in-out infinite}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{font:700 14px/1 var(--font-ui);padding:10px 16px;border-radius:999px;border:1px solid var(--glass-edge);background:rgba(255,255,255,.5);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(52,44,96,.08)}
+.btn:hover{background:rgba(255,255,255,.75)}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--accent-ink);box-shadow:0 6px 18px rgba(106,95,166,.35)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--ink-soft)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#modal{position:fixed;inset:0;z-index:9;background:rgba(40,34,70,.16);display:flex;align-items:flex-start;justify-content:center;padding-top:calc(10vh + env(safe-area-inset-top,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box;touch-action:auto;overflow-y:auto}
+.card{width:100%;max-width:370px;box-sizing:border-box;border-radius:26px;padding:22px 22px 18px;touch-action:auto;animation:pop .35s cubic-bezier(.2,.9,.3,1.2);background:var(--glass-strong);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+@keyframes pop{from{transform:translateY(10px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.card h2{font:800 20px/1.25 var(--font-ui);margin:0 0 12px;text-wrap:balance}
+.eyebrow{font:800 11px/1 var(--font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+.card input[type=text],.card textarea,.card input[type=date],.reply textarea{width:100%;box-sizing:border-box;font:600 16px/1.5 var(--font-ui);color:var(--ink);background:rgba(255,255,255,.55);border:1px solid var(--glass-edge);border-radius:14px;padding:10px 12px;outline:none;resize:none;-webkit-user-select:text;user-select:text}
+.card textarea:focus,.card input:focus,.reply textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(106,95,166,.15)}
+.letter p{font:600 17px/1.6 var(--font-ui);margin:0 0 10px}
+.letter .sig{text-align:right;color:var(--ink-soft)}
+.slip{text-align:center}
+.slip .inner{border:1.5px dashed rgba(106,95,166,.35);border-radius:18px;padding:18px 14px 16px}
+.slip .title{font:800 23px/1.15 var(--font-ui);margin:6px 0 10px;text-wrap:balance}
+.slip p{font:600 15px/1.55 var(--font-ui);margin:0 0 12px;color:var(--ink-soft)}
+.slip .stamp{display:inline-block;border:1.5px solid rgba(201,120,106,.6);color:#b76a5d;border-radius:999px;font:800 11px/1 var(--font-ui);letter-spacing:.1em;padding:6px 10px}
+.slip .from{font:700 14px/1 var(--font-ui);margin-top:12px;color:var(--ink-soft)}
+.opt{display:flex;gap:8px;align-items:center;font:700 14px/1 var(--font-ui);margin:12px 0 6px;cursor:pointer}
+.opt input{accent-color:var(--accent);width:18px;height:18px}
+.small{font:600 13px/1.45 var(--font-ui);color:var(--ink-soft)}
+.memory .when{font:600 12px/1 var(--font-ui);color:var(--ink-soft);margin-top:10px}
+#toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:8;padding:9px 15px;border-radius:999px;font:700 14px/1 var(--font-ui);color:var(--ink);white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
+.reply{position:fixed;z-index:8;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));margin-inline:auto;max-width:420px;box-sizing:border-box;border-radius:24px;padding:12px 14px 14px;touch-action:auto}
+.you-label{font:800 11px/1 var(--font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+.reply-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+.you-bubble{position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));max-width:min(280px,calc(100vw - 48px));box-sizing:border-box;border-radius:20px 20px 6px 20px;padding:10px 15px 12px;font:600 16px/1.4 var(--font-ui);background:rgba(106,95,166,.78);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:pop .3s ease-out}
+.you-bubble .you-label{color:rgba(255,255,255,.8)}
+#joy{position:fixed;z-index:3;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;pointer-events:none}
+#joyThumb{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 10px rgba(52,44,96,.2)}
+@media (prefers-reduced-motion: reduce){#hint.show,.more{animation:none}.card,.you-bubble{animation:none}}
+</style>
+<canvas id="gl" aria-label="The Tiny Wisdom onboarding in 3D"></canvas>
+<div id="beat" class="chrome glass"></div>
+<button id="sound" class="chrome glass" type="button">♪ Sound on</button>
+<button id="replay" class="chrome glass" type="button">↺ Replay</button>
+<div id="hint" class="glass" hidden></div>
+<div id="catcher" hidden></div>
+<div id="bubble" class="bubble glass" hidden><div class="who" id="who"></div><div id="txt"></div><div class="choices" id="choices"></div><div class="more" id="more">▼</div></div>
+<div id="reply" class="reply glass" hidden role="group" aria-label="Your reply">
+  <div class="you-label">You</div>
+  <textarea id="replyText" rows="2" maxlength="140" aria-label="Your reply"></textarea>
+  <div class="reply-row"><button class="btn ghost" id="replyAlt" type="button">I don't know yet</button><button class="btn primary" id="replySend" type="button" disabled>Say it</button></div>
+</div>
+<div id="youSay" class="you-bubble" hidden><div class="you-label">You</div><div id="youTxt"></div></div>
+<div id="joy" class="glass" hidden><div id="joyThumb"></div></div>
+<div id="modal" hidden></div>
+<div id="toast" class="glass" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+// ================= Tiny You's body: the pixel cloud's outline, inflated (same as the approved study) =================
+const GRID = {"w": 222, "h": 156, "x0": -1.36297, "y0": 1.07062, "cell": 0.012366, "unit": 0.009274, "data": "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1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTV1dXW1tbX19jY2dnZ2trb29vc3N3d3t7f3+Dh4eLj5OTl5ufo6err7O3u7/Dx8vP19vf4+fv8/f4AAQMEBQcICQsMDQ8QERMUFRcXFxcVFBMREA8NDAsJCAcFBAMB//78+/n49/b08/Lw7+7t6+rp6Ofm5eTj4+Lh4eDg39/e3t3d3Nzb29ra2dnY2NjX19bW1tbW1tXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXW1tbW1tfX19jY2NnZ2trb29vc3N3d3d7e39/g4OHi4uPk5OXm5+jo6err7O3u7/Dy8/T19vf4+vv8/f8AAgMEBgcICgsMDQ8QERMUFRcYFxcVFBMREA8NDAsJCAcFBAMB//78+/n49/X08/Lw7+7t6+rp6Ofm5eTk4+Li4eHg4N/f397e3d3c3Nvb29ra2dnY2NjX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19fX19jY2NnZ2trb29vc3N3d3d7e39/f4ODh4eLj4+Tl5ebn6Ojp6uvs7e7v8PHy8/T19/j5+vv8/v8BAgQFBgcJCgsMDg8QEhMUFhcYFxcVFBMREA8NDAsJCAcFBAMB//78+/n49/X08/Lw7+7t6+rp6Ofm5eXk4+Pi4uHh4eDg4N/f3t7e3d3c3Nvb2tra2dnZ2djY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjZ2dnZ2trb29vc3N3d3t7e39/f4ODh4eLi4+Pk5OXm5ufo6Onq6+zt7u/w8fLz9PX29/j5+vz9/v8BAwQFBggJCgsNDg8REhMUFhcYFxcVFBMREA8NDAsJCAcFBAMB//78+/n49/b08/Lw7+7t7Ovp6Ojn5uXl5OPj4+Li4uHh4eDg4N/f3t7d3d3c3Nvb29ra2tra2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ2dnZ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KCkqKissLS4vMDEyKSkoJyYlJCQjIiEhIB8eHh0dHBsbGhoZGRgYFxcWFhYVFRQUFBQUFBQUFBMTExISEREQEA8PDg4ODQ0MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA0NDg4ODw8QEBEREhITExMUFBQVFRUWFhYXFxgYGRoaGxscHR0eHh8gICEhIiMkJCUmJicoKSorKywtLi8wMTIzKikpKCcmJSUkIyIiISAgHx4eHR0cGxsaGhkZGBgYFxcWFhYWFRUVFRUVFRUUFBMTEhIRERAQEA8PDg4ODQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDg4ODw8QEBARERITExQUFBUVFRYWFhcXFxgYGRkaGhsbHB0dHh4fICAhISIjIyQlJSYnKCgpKissLC0uLzAxMjMzKyoqKSgnJiYlJCQjIiEhICAfHh4dHRwcGxsaGhkZGBgYFxcXFxcXFxcXFhYWFRUUFBMTEhIRERAQEA8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8QEBARERISExMUFBUVFhYWFxcXGBgYGRkZGhobGxwdHR4eHyAgISEiIyMkJCUmJicoKSkqKywtLS4vMDEyMzQ0LCsrKikoKCcmJSUkIyMiISEgIB8eHh0dHBwbGxsaGhkZGRgYGBgYGBgYGBcXFhYVFRQUExMTEhIREREQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBERERISExMTFBQVFRYXFxcYGBgZGRkaGhobGxwcHR0eHh8gICEhIiMjJCQlJiYnKCgpKisrLC0uLi8wMTIzNDU1LS0sKyopKSgnJiYlJCQjIyIhISAgHx4eHh0dHBwbGxsaGhoaGRkZGRkZGRgYGBcXFhYVFRQUExMTEhISEREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREhISExMTFBQVFRYWFxcYGBkZGRoaGhsbGxwcHB0dHh4fICAhISIjIyQkJSYmJycoKSkqKywsLS4vLzAxMjM0NTY2Li4tLCsrKikoKCcmJiUkJCMjIiEhICAfHx4eHh0dHBwcGxsbGxsbGxsaGhoZGRgYFxcWFhYVFRQUExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTFBQVFRYWFhcXGBgZGhoaGxsbHBwcHR0dHh4eHyAgISEiIyMkJCUmJicnKCkpKisrLC0uLi8wMTEyMzQ1Njc3Ly8uLSwsKyopKSgnJyYmJSQkIyMiISEgICAfHx4eHh0dHRwcHBwcHBwcGxsbGhoZGRgYFxcWFhYVFRQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQVFRYWFhcXGBgZGRoaGxscHBwdHR0dHh4eHx8gICEhIiMjJCQlJiYnJygpKSoqKywsLS4vLzAxMjIzNDU2Nzg4MDAvLi4tLCsrKikpKCcnJiYlJCQjIyIiISEgICAfHx4eHh4dHR0dHR0dHRwcGxsaGhkZGBgYFxcWFhYWFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFRUVFhYWFhcXGBgYGRkaGhsbHBwdHR0eHh4fHx8gICAhISIjIyQkJSYmJycoKSkqKissLC0uLi8wMDEyMzM0NTY3ODk5MTEwLy8uLSwsKyoqKSgoJycmJSUkJCMjIyIiISEgICAfHx8fHx8fHx4eHh0dHRwbGxsaGhkZGBgYFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXGBgYGRkaGhsbGxwdHR4eHh8fHyAgICEhISIiIyMkJCUlJicnKCgpKiorKywtLS4vLzAxMjIzNDQ1Njc4OTk6MjExMC8vLi0sLCsqKikpKCcnJiYlJSQkIyMiIiIhISAgICAgHx8fHx8fHx4eHR0cHBsbGhoaGRkYGBgYGBcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcYGBgYGBkZGhoaGxscHB0dHh4fHyAgICAhISEiIiIjIyQkJSYmJycoKSkqKissLC0tLi8vMDExMjM0NDU2Nzg4OTo7"};
+const SHAPE = {"eyes": [-0.2192, 0.1518], "eyeY": -0.0732, "mouthX": -0.0337, "mouthY": -0.1474, "legsX": [-0.4046, 0.2631], "groundY": -1.149, "hands": [[-1.5175, -0.5184], [1.5244, -0.5184]], "handR": 0.2, "shoulderY": -0.1474};
+const raw = Uint8Array.from(atob(GRID.data), ch => ch.charCodeAt(0));
+const SD = new Int8Array(raw.buffer);
+function d2(x, y){ // signed distance to the smoothed outline, in world units (negative inside)
+  const gx = (x - GRID.x0) / GRID.cell, gy = (GRID.y0 - y) / GRID.cell;
+  if (gx < 0 || gy < 0 || gx >= GRID.w - 1 || gy >= GRID.h - 1) return 1;
+  const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, w = GRID.w;
+  const a = SD[j * w + i], b = SD[j * w + i + 1], c = SD[(j + 1) * w + i], d = SD[(j + 1) * w + i + 1];
+  return ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) * GRID.unit;
+}
+const RIM = 0.42, BULGE = 0.25, DEPTH = 1.0;
+const thick = din => Math.sqrt(2 * RIM * din + BULGE * din * din) * DEPTH;
+function sdfBody(x, y, z){ const e = d2(x, y); return e >= 0 ? Math.hypot(e, z) : Math.abs(z) - thick(-e); }
+let BUTT = [];
+function sdf(x, y, z){
+  const d = sdfBody(x, y, z);
+  if (!BUTT.length) return d;
+  // the two cheeks meet each other with a tight blend (keeps the little crease)...
+  let butt = 1e9;
+  for (const [bx, by, bz, [rx, ry, rz], tilt] of BUTT){
+    const cy = y - by, cz = z - bz, c = Math.cos(tilt), s = Math.sin(tilt), ly = cy * c - cz * s, lz = cy * s + cz * c;
+    const di = (Math.hypot((x - bx) / rx, ly / ry, lz / rz) - 1) * Math.min(rx, ry, rz), k = 0.035, h = Math.max(k - Math.abs(butt - di), 0);
+    butt = Math.min(butt, di) - h * h * 0.25 / k;
+  }
+  // ...and the butt flows into the body with a wide, soft blend, so it reads as one shape
+  const K = 0.2, h = Math.max(K - Math.abs(d - butt), 0);
+  return Math.min(d, butt) - h * h * 0.25 / K;
+}
+function grad(x, y, z, e = 0.01){ return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); }
+function frontAt(x, y){ // the front surface point at (x, y)
+  let lo = 0, hi = 2; if (sdf(x, y, 0) > 0) return new THREE.Vector3(x, y, 0);
+  for (let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if (sdf(x, y, m) < 0) lo = m; else hi = m; }
+  return new THREE.Vector3(x, y, (lo + hi) / 2);
+}
+function bottomAt(x){ let lo = -2, hi = 0; for (let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if (d2(x, m) < 0) hi = m; else lo = m; } return (lo + hi) / 2; }
+function sideAt(dirX, y){ let lo = 0, hi = 2.5 * dirX; for (let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if (d2(m, y) < 0) lo = m; else hi = m; } return (lo + hi) / 2; }
+function bodyGeometry(N){
+  const x0 = GRID.x0, x1 = GRID.x0 + GRID.cell * (GRID.w - 1), y1 = GRID.y0, y0 = GRID.y0 - GRID.cell * (GRID.h - 1);
+  const zmax = 1.1, z0 = -zmax, h = (x1 - x0) / N, nx = N, ny = Math.ceil((y1 - y0) / h), nz = Math.ceil((2 * zmax) / h);
+  const vals = new Float32Array((nx + 1) * (ny + 1) * (nz + 1)), vi = (i, j, k) => i + (nx + 1) * (j + (ny + 1) * k);
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) vals[vi(i, j, k)] = sdf(x0 + i * h, y0 + j * h, z0 + k * h);
+  const cellV = new Int32Array(nx * ny * nz).fill(-1), pos = [], nrm = [], quads = [], ci = (i, j, k) => i + nx * (j + ny * k);
+  const C = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]], E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], AX = [[1,0,0],[0,1,0],[0,0,1]];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){
+    let mask = 0; const v = [];
+    for (let c = 0; c < 8; c++){ const val = vals[vi(i + C[c][0], j + C[c][1], k + C[c][2])]; v.push(val); if (val < 0) mask |= 1 << c; }
+    if (mask === 0 || mask === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E){ if ((v[a] < 0) === (v[b] < 0)) continue; const t = v[a] / (v[a] - v[b]); sx += C[a][0] + (C[b][0] - C[a][0]) * t; sy += C[a][1] + (C[b][1] - C[a][1]) * t; sz += C[a][2] + (C[b][2] - C[a][2]) * t; n++; }
+    const X = x0 + (i + sx / n) * h, Y = y0 + (j + sy / n) * h, Z = z0 + (k + sz / n) * h;
+    cellV[ci(i, j, k)] = pos.length / 3; pos.push(X, Y, Z); const g = grad(X, Y, Z, h * 0.6); nrm.push(g.x, g.y, g.z);
+    const in0 = v[0] < 0;
+    for (let a = 0; a < 3; a++){
+      const o = AX[a]; if ((vals[vi(i + o[0], j + o[1], k + o[2])] < 0) === in0) continue;
+      const u = AX[(a + 1) % 3], w = AX[(a + 2) % 3], I = [i, j, k]; if (I[(a + 1) % 3] === 0 || I[(a + 2) % 3] === 0) continue;
+      const q0 = ci(i, j, k), q1 = ci(i - u[0], j - u[1], k - u[2]), q2 = ci(i - u[0] - w[0], j - u[1] - w[1], k - u[2] - w[2]), q3 = ci(i - w[0], j - w[1], k - w[2]);
+      quads.push(in0 ? [q0, q1, q2, q3] : [q0, q3, q2, q1]);
+    }
+  }
+  const tris = [];
+  for (const qd of quads){ const [a, b, c, d] = qd.map(q => cellV[q]); if (a < 0 || b < 0 || c < 0 || d < 0) continue; tris.push(a, b, c, a, c, d); }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3(), Nn = new THREE.Vector3(), G = new THREE.Vector3();
+  for (let t = 0; t < tris.length; t += 3){ A.fromArray(pos, tris[t] * 3); B.fromArray(pos, tris[t + 1] * 3); Cc.fromArray(pos, tris[t + 2] * 3); Nn.subVectors(B, A).cross(Cc.clone().sub(A)); G.fromArray(nrm, tris[t] * 3); if (Nn.dot(G) < 0){ const s = tris[t + 1]; tris[t + 1] = tris[t + 2]; tris[t + 2] = s; } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); geo.setIndex(tris); return geo;
+}
+function onFront(obj, x, y, lift = 0.012){
+  const p = frontAt(x, y), n = grad(p.x, p.y, p.z);
+  obj.position.copy(p).addScaledVector(n, lift);
+  obj.lookAt(obj.position.clone().add(new THREE.Vector3(n.x * .5, n.y * .5, n.z * .5 + .5).normalize()));
+  return obj;
+}
+
+// ---------- mist ----------
+function mist(inner, rim, a0, a1, halo = false){
+  return new THREE.ShaderMaterial({transparent: true, depthWrite: false,
+    uniforms: {inner: {value: new THREE.Color(inner)}, rim: {value: new THREE.Color(rim)}, a0: {value: a0}, a1: {value: a1}, halo: {value: halo ? 1 : 0}},
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 inner; uniform vec3 rim; uniform float a0; uniform float a1; uniform float halo; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 1.8); vec3 col = mix(inner, rim, f) + vec3(0.07,0.06,0.08) * clamp(vN.y,0.0,1.0) - vec3(0.05,0.05,0.02) * clamp(-vN.y,0.0,1.0); float a = mix(a0, a1, f); if (halo > 0.5) { float e = 1.0 - max(dot(vN, vV), 0.0); a = a1 * smoothstep(0.0, 0.45, e) * (1.0 - smoothstep(0.55, 1.0, e)); } gl_FragColor = vec4(col, a); }'});
+}
+const BODY_MAT = mist('#fbeef4', '#ffd2dc', 0.62, 0.95), HAZE_MAT = mist('#ffe6ee', '#e3d6ff', 0, 0.26, true), LIMB_MAT = mist('#efe2f3', '#ffd9e2', 0.8, 0.98);
+const MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), LEG_MAT = new THREE.MeshBasicMaterial({color: '#262a3d'});
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
+{ // cheeks sit low on the back, between the legs, just behind the body's back surface
+  // two wide, flattish cheeks that together span the base from end to end, popping out only a little
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.22;
+  let L = 9, R = -9; for (let x = -2.5; x <= 2.5; x += 0.005) if (d2(x, by) < -0.04){ L = Math.min(L, x); R = Math.max(R, x); }
+  const mid = (L + R) / 2, half = (R - L) / 2, rx = half * 0.36, t = thick(-d2(mid, by + 0.05));
+  BUTT = [[mid - half * 0.36, by, -(t * 0.8), [rx, 0.22, 0.28], -0.3], [mid + half * 0.36, by, -(t * 0.8), [rx, 0.22, 0.28], -0.3]];
+}
+const BODY_GEO = bodyGeometry(96);
+
+
+// ---------- DOM UI ----------
+const $ = id => document.getElementById(id);
+const bubbleEl = $('bubble'), txtEl = $('txt'), whoEl = $('who'), moreEl = $('more'), choicesEl = $('choices');
+const catcher = $('catcher'), modalEl = $('modal'), hintEl = $('hint'), toastEl = $('toast'), beatEl = $('beat');
+let sayState = null;
+// --- voice: tiny blips per letter (each speaker has their own pitch) ---
+let actx = null, soundOn = true;
+const soundBtn = $('sound');
+function initAudio() { if (actx) return; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { actx = null; } }
+addEventListener('pointerdown', initAudio, {once: true}); addEventListener('keydown', initAudio, {once: true});
+function blip(freq) {
+  if (!soundOn || !actx || actx.state !== 'running') { if (actx && actx.state === 'suspended') actx.resume(); if (!actx || actx.state !== 'running') return; }
+  const o = actx.createOscillator(), v = actx.createGain(), t = actx.currentTime;
+  o.type = 'triangle'; o.frequency.value = freq * (0.94 + Math.random() * .12);
+  v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.05, t + .008); v.gain.exponentialRampToValueAtTime(0.0001, t + .06);
+  o.connect(v); v.connect(actx.destination); o.start(t); o.stop(t + .07);
+}
+soundBtn.addEventListener('click', () => { soundOn = !soundOn; soundBtn.textContent = soundOn ? '♪ Sound on' : '♪ Sound off'; initAudio(); });
+
+const speakerOf = who => who === 'Delivery Guy' ? courier : player;
+const VOICE = {player: 520, courier: 330};
+function openSay(text, who, options, resolve, reply) {
+  choicesEl.innerHTML = ''; whoEl.textContent = who; whoEl.hidden = !who;
+  txtEl.textContent = ''; moreEl.hidden = true; bubbleEl.hidden = false; catcher.hidden = false;
+  const sp = speakerOf(who);
+  sayState = {text, i: 0, done: false, resolve, options, reply, speaker: sp, pause: 0, acc: 0};
+  if (!sp.path && !sp.keepFace) faceCamera(sp); // turns to face you
+  placeBubble();
+}
+function say(text, who = '') { return new Promise(resolve => openSay(text, who, null, resolve)); }
+// ask(): the character asks, the question stays up, and you answer in your own bubble
+const replyEl = $('reply'), replyText = $('replyText'), replySend = $('replySend'), replyAlt = $('replyAlt'), youSay = $('youSay'), youTxt = $('youTxt');
+let youPending = false;
+// Reads short typed answers: "nothing"-style -> 'light', "idk"-style -> 'unsure', else 'real'.
+const NOTHING = ['nothing','none','nope','no','nah','naw','nada','nothin','nuthin','zilch','na','n a','nothing really','not really','nothing much','not much','nothing today','nothing at all','nothing rn','nothing right now','no worries','all good','im good','i m good','im fine','i m fine','fine','good','im ok','i m ok','im okay','i m okay','ok','okay','nothing lol','none really','nope nothing','no thanks','skip','pass'];
+const UNSURE = ['idk','i dk','dunno','i dunno','dont know','i dont know','i don t know','don t know','not sure','im not sure','i m not sure','no idea','no clue','hmm','hm','hmmm','um','umm','eh','maybe','i dont know yet','i don t know yet','not sure yet','idk yet','who knows','good question'];
+function classifyReply(text) {
+  const t = (text || '').toLowerCase().normalize('NFKD').replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return (text || '').trim() ? 'unsure' : 'real'; // only punctuation / emoji, like "?" or "..."
+  if (t.split(' ').length > 5) return 'real';
+  const FILLER = ['lol','haha','hahaha','lmao','tbh','honestly','really','rn','just','um','so','yeah','ya'];
+  const core = t.split(' ').filter(w => !FILLER.includes(w)).join(' ') || t;
+  const squash = core.replace(/(.)\1{2,}/g, '$1$1'); // "noooo" -> "noo"
+  if (NOTHING.includes(t) || NOTHING.includes(core) || NOTHING.includes(squash) || /^no+$|^nah+$|^nope+$/.test(core)) return 'light';
+  if (UNSURE.includes(t) || UNSURE.includes(core) || UNSURE.includes(squash) || /^h+m+$|^u+m+$/.test(core)) return 'unsure';
+  return 'real';
+}
+function ask(text, opts, who = '') { return new Promise(resolve => openSay(text, who, null, resolve, opts)); }
+function showReply(st) {
+  const o = st.reply;
+  replyText.value = ''; replyText.placeholder = o.placeholder || ''; replyText.maxLength = o.max || 140; replyText.rows = o.rows || 2;
+  replySend.disabled = true; replyAlt.textContent = o.alt; replyEl.hidden = false;
+  const done = (val) => {
+    replyEl.hidden = true; replySend.onclick = replyAlt.onclick = replyText.oninput = replyText.onkeydown = null;
+    if (val.text) { youTxt.textContent = val.text; youSay.hidden = false; youPending = true; }
+    const r = st.resolve; closeSay(); r(val);
+  };
+  replyText.oninput = () => { replySend.disabled = !replyText.value.trim(); };
+  replyText.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (replyText.value.trim()) done({text: replyText.value.trim(), alt: false}); } };
+  replySend.onclick = () => done({text: replyText.value.trim(), alt: false});
+  replyAlt.onclick = () => done({text: '', alt: true});
+  setTimeout(() => replyText.focus({preventScroll: true}), 80);
+}
+function choice(text, options, who = '') { return new Promise(resolve => openSay(text, who, options, resolve)); }
+function closeSay() { sayState = null; bubbleEl.hidden = true; catcher.hidden = true; choicesEl.innerHTML = ''; }
+function advanceSay() {
+  if (!sayState) return;
+  if (!sayState.done) { sayState.i = sayState.text.length; return; }
+  if (sayState.options || sayState.reply) return; // waiting for a button or your reply
+  const r = sayState.resolve; closeSay(); if (youPending) { youPending = false; youSay.hidden = true; } r();
+}
+catcher.addEventListener('pointerup', advanceSay);
+bubbleEl.addEventListener('pointerup', e => { if (!e.target.closest('button')) advanceSay(); });
+function finishTyping() {
+  const st = sayState; st.done = true; txtEl.textContent = st.text;
+  if (st.options) {
+    st.options.forEach((o, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (i === 0 ? ' primary' : ''); b.textContent = o;
+      b.addEventListener('click', () => { const r = st.resolve; closeSay(); r(o); });
+      choicesEl.appendChild(b);
+    });
+  } else if (st.reply) showReply(st);
+  else moreEl.hidden = false;
+  placeBubble();
+}
+function tickSay(dt) {
+  if (!sayState || sayState.done) return;
+  const st = sayState;
+  if (st.i >= st.text.length) { finishTyping(); return; }
+  if (st.pause > 0) { st.pause -= dt; return; }
+  st.acc += dt;
+  while (st.acc > 32 && st.i < st.text.length && st.pause <= 0) {
+    const ch = st.text[st.i]; st.i++; st.acc -= 32;
+    if (/[a-z0-9]/i.test(ch) && st.i % 2) blip(st.speaker.voice || VOICE.player);
+    const next = st.text[st.i];
+    if (ch === '…') st.pause = 420;
+    else if ('.?!'.includes(ch) && (next === ' ' || next === undefined)) st.pause = 300;
+    else if (ch === ',' ) st.pause = 140;
+  }
+  txtEl.textContent = st.text.slice(0, st.i);
+  placeBubble();
+}
+const isTalking = e => !!(sayState && sayState.speaker === e && !sayState.done && sayState.pause <= 0);
+// anchor the bubble to whoever is speaking, with a tail pointing at them
+function placeBubble() {
+  if (!sayState || bubbleEl.hidden) return;
+  const sp = sayState.speaker, vw = innerWidth, vh = innerHeight, bw = bubbleEl.offsetWidth, bh = bubbleEl.offsetHeight;
+  const head = headWorld(sp); head.y += 0.35;
+  const ph = head.clone().project(camera), pf = new THREE.Vector3(sp.x, 0, sp.z).project(camera);
+  const sx = (ph.x + 1) / 2 * vw, hy = (1 - ph.y) / 2 * vh, fy = (1 - pf.y) / 2 * vh;
+  let above = true, top = hy - bh - 18;
+  if (ph.z > 1 || hy > vh) top = vh - bh - 30; // looking at the sky: the speaker is below the screen
+  else if (top < 56){ above = false; top = fy + 16; }
+  top = clamp(top, 56, vh - bh - 12);
+  const left = clamp(sx - bw / 2, 16, vw - 16 - bw);
+  bubbleEl.style.left = left + 'px'; bubbleEl.style.top = top + 'px';
+  bubbleEl.classList.toggle('below', !above);
+  bubbleEl.style.setProperty('--tail', clamp(sx - left, 18, bw - 18) + 'px');
+}
+function hint(text, btnLabel, onBtn) {
+  hintEl.innerHTML = ''; const t = document.createElement('div'); t.textContent = text; hintEl.appendChild(t);
+  if (btnLabel) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = btnLabel; b.addEventListener('click', onBtn); hintEl.appendChild(b); }
+  hintEl.hidden = false; hintEl.classList.add('show');
+}
+function hideHint() { hintEl.hidden = true; hintEl.classList.remove('show'); }
+let toastT = 0;
+function toast(msg) { toastEl.textContent = msg; toastEl.hidden = false; toastEl.style.opacity = 1; toastT = 2600; }
+function setBeat(n, name) { beatEl.textContent = n ? `Beat ${n} · ${name}` : name; }
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function openCard(html, wire) {
+  return new Promise(resolve => {
+    modalEl.innerHTML = html; modalEl.hidden = false;
+    const close = v => { modalEl.hidden = true; modalEl.innerHTML = ''; resolve(v); };
+    wire(modalEl, close);
+  });
+}
+const fmt = d => d.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'});
+const sig = () => state.name || 'you';
+
+function slipCard(slip = null, no = 1) {
+  slip = slip || {title: 'Official Permission to Rest', body: 'The bearer is hereby allowed to rest today. Nothing needs to be finished first. Nothing needs to be earned.'};
+  return openCard(`<div class="card slip" role="dialog" aria-label="Permission slip"><div class="inner">
+      <div class="eyebrow">Permission slip · No. ${String(no).padStart(3, '0')}</div>
+      <div class="title">${esc(slip.title)}</div>
+      <p>${esc(slip.body)}</p>
+      <div class="stamp">VALID ON ORDINARY DAYS</div>
+      <div class="from">Your friend, The Tiny Wisdom</div></div>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="keep" type="button">Keep</button></div>
+    </div>`, (m, close) => { const k = m.querySelector('#keep'); k.addEventListener('click', () => close(true)); });
+}
+function letterCard(text, from) {
+  return openCard(`<div class="card letter" role="dialog" aria-label="Letter">
+      <div class="eyebrow">A sealed letter</div>
+      <p>${esc(text)}</p><p class="sig">— ${esc(from)}</p>
+      <div class="row"><button class="btn primary" id="ok" type="button">Fold it up</button></div>
+    </div>`, (m, close) => { const k = m.querySelector('#ok'); k.addEventListener('click', () => close(true)); });
+}
+function memoryCard(c) {
+  return openCard(`<div class="card memory" role="dialog" aria-label="Memory">
+      <div class="eyebrow">A memory cloud</div>
+      <h2>${c.kind === 'unsure' ? 'A mystery pebble' : c.kind === 'light' ? 'A light day' : esc(c.text)}</h2>
+      ${c.kind === 'unsure' ? '<p class="small">We didn\'t know what it was yet. We let it go anyway.</p>' : ''}
+      ${c.kind === 'light' ? '<p class="small">Nothing was weighing on us that day. We kept the pebble anyway, just because.</p>' : ''}
+      <div class="when">Let go on ${fmt(c.date)}</div>
+      <div class="row"><button class="btn primary" id="ok" type="button">Close</button></div>
+    </div>`, (m, close) => { const k = m.querySelector('#ok'); k.addEventListener('click', () => close(true)); });
+}
+function capsuleCard() {
+  const min = new Date(); min.setDate(min.getDate() + 7);
+  const def = new Date(); def.setMonth(def.getMonth() + 3);
+  const iso = d => d.toISOString().slice(0, 10);
+  return openCard(`<div class="card letter" role="dialog" aria-label="Time capsule">
+      <div class="eyebrow">Time capsule</div><h2>Dear future ${esc(sig())},</h2>
+      <textarea id="ct" maxlength="600" rows="4" placeholder="write whatever you'd like to hear later"></textarea>
+      <label class="opt"><input type="radio" name="when" value="date" checked> On a date</label>
+      <input id="cd" type="date" min="${iso(min)}" value="${iso(def)}">
+      <label class="opt"><input type="radio" name="when" value="few"> In a few months <span class="small">(a surprise)</span></label>
+      <div class="row"><button class="btn ghost" id="no" type="button">Never mind</button><button class="btn primary" id="ok" type="button" disabled>Seal it</button></div>
+    </div>`, (m, close) => {
+    const t = m.querySelector('#ct'), ok = m.querySelector('#ok'), cd = m.querySelector('#cd');
+    t.addEventListener('input', () => ok.disabled = !t.value.trim());
+    m.querySelectorAll('input[name=when]').forEach(r => r.addEventListener('change', () => cd.disabled = m.querySelector('input[name=when]:checked').value !== 'date'));
+    cd.addEventListener('focus', () => { m.querySelector('input[value=date]').checked = true; });
+    ok.addEventListener('click', () => {
+      const mode = m.querySelector('input[name=when]:checked').value;
+      let date;
+      if (mode === 'date' && cd.value) date = new Date(cd.value + 'T09:00:00');
+      else { date = new Date(); date.setDate(date.getDate() + 60 + Math.floor(Math.random() * 61)); }
+      close({text: t.value.trim(), exact: mode === 'date' && !!cd.value, date});
+    });
+    m.querySelector('#no').addEventListener('click', () => close(null));
+    setTimeout(() => t.focus(), 60);
+  });
+}
+function endCard(secs) {
+  const mm = Math.floor(secs / 60), ss = String(Math.round(secs % 60)).padStart(2, '0');
+  return openCard(`<div class="card" role="dialog" aria-label="End of onboarding">
+      <div class="eyebrow">Prototype</div><h2>That's the whole onboarding.</h2>
+      <p class="small">This run took <b>${mm}:${ss}</b> (target 3–4 min).<br>Keep exploring: drag to walk, tap the grass to sit or stand, tap Tiny You to say hi, flick up for the sky.</p>
+      <div class="row"><button class="btn ghost" id="again" type="button">Replay</button><button class="btn primary" id="ok" type="button">Keep exploring</button></div>
+    </div>`, (m, close) => { m.querySelector('#ok').addEventListener('click', () => close('stay')); m.querySelector('#again').addEventListener('click', () => close('replay')); });
+}
+
+
+// ================= 3D world: renderer, sky, ground, grass, trees =================
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// palette (sRGB): void white → soft dusk clearing
+const COL = {voidBg: '#ffffff', skyTop: '#a9a6d6', skyMid: '#d9c6df', horizon: '#f5ddd2', fog: '#efe2dc',
+  grassBase: '#86ab7c', grassTip: '#d3e6b8', ground: '#a9c69a', groundLight: '#c2d9ac', trunk: '#8a7262',
+  leafA: '#8fb284', leafB: '#a5c493', leafC: '#7b9f74', pine: '#6f9874', rock: '#a7a19a', mail: '#c9786a', post: '#8a7262'};
+const world = {bloom: 0, bloomR: 0, bloomCenter: new THREE.Vector2(0, 0), skyMix: 0, wind: 0, t: 0};
+
+// lights (for the trees, props and the courier's cap)
+const hemi = new THREE.HemisphereLight(lin('#fff4ee'), lin('#b9cfa8'), 0.95); scene.add(hemi);
+const sun = new THREE.DirectionalLight(lin('#fff0e0'), 0.7); sun.position.set(-6, 12, 8); scene.add(sun);
+
+// sky dome: white at first, dusk pastel after the bloom
+const skyMat = new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {top: {value: new THREE.Color(COL.skyTop)}, mid: {value: new THREE.Color(COL.skyMid)}, hor: {value: new THREE.Color(COL.horizon)}, mixv: {value: 0}},
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 hor; uniform float mixv; varying vec3 vP; void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(hor, mid, smoothstep(0.0, 0.25, h)); c = mix(c, top, smoothstep(0.25, 0.8, h)); gl_FragColor = vec4(mix(vec3(1.0), c, mixv), 1.0); }'});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), skyMat); scene.add(sky);
+scene.fog = new THREE.Fog(new THREE.Color(COL.voidBg), 22, 70);
+
+// GLSL value noise shared by ground and grass
+const NOISE = 'float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f); return mix(mix(hsh(i), hsh(i+vec2(1,0)), u.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), u.x), u.y); }';
+
+// ground: white until the bloom reaches it
+const groundMat = new THREE.ShaderMaterial({
+  uniforms: {uC: {value: world.bloomCenter}, uR: {value: 0}, base: {value: new THREE.Color(COL.ground)}, light: {value: new THREE.Color(COL.groundLight)}, fogC: {value: new THREE.Color(COL.voidBg)}, fogN: {value: 22}, fogF: {value: 70}},
+  vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec2 uC; uniform float uR; uniform vec3 base; uniform vec3 light; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying vec3 vW; varying float vD; ' + NOISE +
+    ' void main(){ float d = distance(vW.xz, uC); float n = vnoise(vW.xz * 0.35) * 1.4 + vnoise(vW.xz * 1.3) * 0.5; float g = smoothstep(uR + 0.6, uR - 0.4, d + n - 0.9) * step(0.05, uR); vec3 grass = mix(base, light, vnoise(vW.xz * 0.18) * 0.8); vec3 rim = vec3(0.9, 0.96, 0.86); float edge = smoothstep(0.0, 0.8, g) * (1.0 - smoothstep(0.6, 1.0, g)); vec3 c = mix(vec3(1.0), grass, g) + rim * edge * 0.15; float f = smoothstep(fogN, fogF, vD); gl_FragColor = vec4(mix(c, fogC, f), 1.0); }'});
+const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 64), groundMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+// grass: thousands of blades that grow in with the bloom and sway in the breeze
+const GRASS = (() => {
+  const blade = new THREE.BufferGeometry();
+  const pos = [-0.5, 0, 0, 0.5, 0, 0, -0.38, 0.38, 0, 0.38, 0.38, 0, -0.2, 0.74, 0, 0.2, 0.74, 0, 0, 1, 0];
+  blade.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  blade.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
+  const N = innerWidth < 700 ? 4200 : 6500, R = 11.5;
+  const off = new Float32Array(N * 3), sc = new Float32Array(N * 2), ph = new Float32Array(N), tint = new Float32Array(N);
+  for (let i = 0; i < N; i++){
+    const r = Math.sqrt(Math.random()) * R, a = Math.random() * Math.PI * 2;
+    off[i * 3] = Math.cos(a) * r; off[i * 3 + 1] = Math.sin(a) * r; off[i * 3 + 2] = Math.random() * Math.PI;
+    sc[i * 2] = 0.15 + Math.random() * 0.2; sc[i * 2 + 1] = 0.06 + Math.random() * 0.04; ph[i] = Math.random() * 6.28; tint[i] = Math.random();
+  }
+  const g = new THREE.InstancedBufferGeometry(); g.index = blade.index; g.setAttribute('position', blade.getAttribute('position'));
+  g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aSc', new THREE.InstancedBufferAttribute(sc, 2));
+  g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 1));
+  g.instanceCount = N;
+  const mat = new THREE.ShaderMaterial({side: THREE.DoubleSide,
+    uniforms: {uT: {value: 0}, uC: {value: world.bloomCenter}, uR: {value: 0}, uWind: {value: 0}, base: {value: new THREE.Color(COL.grassBase)}, tip: {value: new THREE.Color(COL.grassTip)}, fogC: {value: new THREE.Color(COL.voidBg)}, fogN: {value: 22}, fogF: {value: 70}},
+    vertexShader: 'attribute vec3 aOff; attribute vec2 aSc; attribute float aPh; attribute float aTint; uniform float uT; uniform vec2 uC; uniform float uR; uniform float uWind; varying float vY; varying float vTint; varying float vD; ' + NOISE +
+      ' void main(){ vec3 p = position; float d = distance(aOff.xy, uC); float n = vnoise(aOff.xy * 0.35) * 1.4 + vnoise(aOff.xy * 1.3) * 0.5; float grow = clamp((uR - (d + n - 0.9)) / 1.4, 0.0, 1.0) * step(0.05, uR); p.x *= aSc.y * 2.0 * grow; p.y *= aSc.x * grow; float c = cos(aOff.z), s = sin(aOff.z); p.xz = mat2(c, -s, s, c) * p.xz; float gust = vnoise(aOff.xy * 0.08 + vec2(uT * 0.25, uT * 0.1)); float sway = sin(uT * 1.6 + aPh + aOff.x * 0.4) * 0.06 + (0.08 + gust * 0.22) * uWind; float b = position.y * position.y; p.x += sway * b * 1.6; p.z += sway * 0.45 * b; vec4 w = vec4(p.x + aOff.x, p.y, p.z + aOff.y, 1.0); vec4 mv = viewMatrix * w; vY = position.y; vTint = aTint; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 base; uniform vec3 tip; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying float vY; varying float vTint; varying float vD; void main(){ vec3 c = mix(base, tip, vY) * (0.9 + 0.18 * vTint); float f = smoothstep(fogN, fogF, vD); gl_FragColor = vec4(mix(c, fogC, f), 1.0); }'});
+  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh);
+  return mat;
+})();
+
+// soft round contact shadows
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(60,50,80,0.55)'); g.addColorStop(1, 'rgba(60,50,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+function blobShadow(w, d, opacity = 0.5){ const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({map: shadowTex, transparent: true, depthWrite: false, opacity})); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.renderOrder = 1; return m; }
+const sparkTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,246,220,0.6)'); g.addColorStop(1, 'rgba(255,240,210,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+function glow(size, color = '#fff7e0'){ const s = new THREE.Sprite(new THREE.SpriteMaterial({map: sparkTex, color: new THREE.Color(color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending})); s.scale.setScalar(size); return s; }
+
+// trees: soft rounded canopies or calm pines; they grow in and sway
+const trees = [];
+const TREE_SPOTS = [[-6.5, -6, 0, 1.05], [-1.8, -9, 1, 1.15], [3.2, -9.5, 0, 1.2], [7, -6.2, 1, 1.0], [9.6, -1.5, 0, 0.95], [-9.8, -1.2, 1, 1.1], [-8.6, 4.2, 0, 0.9], [9, 4.6, 1, 0.95],
+                    [-11.5, -8.5, 1, 1.25], [12, -9, 0, 1.2], [0.6, -14, 1, 1.35], [-5.5, -13, 0, 1.25]];
+function makeTree(kind, x, z, s){
+  const g = new THREE.Group(), sway = new THREE.Group(); g.position.set(x, 0, z); g.add(sway);
+  const bark = new THREE.MeshStandardMaterial({color: lin(COL.trunk), roughness: 1});
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 1.5, 8), bark); trunk.position.y = 0.75; sway.add(trunk);
+  const crown = new THREE.Group(); crown.position.y = 1.4; sway.add(crown);
+  if (kind === 0){
+    const cols = [COL.leafA, COL.leafB, COL.leafC];
+    for (const [px, py, pz, r, ci] of [[0, 0.75, 0, 0.95, 0], [-0.6, 0.45, 0.2, 0.65, 1], [0.62, 0.4, -0.1, 0.7, 2], [0.1, 1.3, -0.1, 0.62, 1], [-0.2, 0.5, -0.55, 0.6, 0]]){
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), new THREE.MeshStandardMaterial({color: lin(cols[ci]), roughness: 0.95})); m.position.set(px, py, pz); crown.add(m);
+    }
+  } else {
+    const mat = new THREE.MeshStandardMaterial({color: lin(COL.pine), roughness: 0.95});
+    [[1.1, 1.2, 0.5], [0.85, 1.05, 1.2], [0.6, 0.9, 1.85]].forEach(([r, h, y]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 14), mat); c.position.y = y; crown.add(c); });
+  }
+  const sh = blobShadow(2.6, 2.0, 0.35); g.add(sh);
+  g.scale.setScalar(0.001); scene.add(g);
+  const tree = {g, sway, crown, s, t: -1, phase: Math.random() * 6.28};
+  trees.push(tree); return tree;
+}
+function growTree(tree){ tree.t = 0; }
+function updateTrees(dt){
+  for (const tr of trees){
+    if (tr.t >= 0 && tr.t < 2){ tr.t += dt; const k = clamp(tr.t / 0.9, 0, 1); const e = 1 - Math.pow(1 - k, 3); const over = Math.sin(k * Math.PI) * 0.12 * (1 - k); tr.g.scale.setScalar(Math.max(0.001, tr.s * (e + over))); }
+    const w = world.wind, t = world.t;
+    tr.sway.rotation.z = (Math.sin(t * 0.8 + tr.phase) * 0.018 + Math.sin(t * 0.33 + tr.phase * 2) * 0.012) * (0.6 + w);
+    tr.sway.rotation.x = Math.sin(t * 0.6 + tr.phase * 1.3) * 0.012 * (0.6 + w);
+    tr.crown.rotation.z = Math.sin(t * 1.1 + tr.phase) * 0.025 * (0.5 + w);
+  }
+}
+function updateWorld(dt){
+  world.t += dt;
+  world.wind = 0.55 + 0.45 * Math.sin(world.t * 0.21) * Math.sin(world.t * 0.07 + 1.3); // slow gusts
+  GRASS.uniforms.uT.value = world.t; GRASS.uniforms.uWind.value = world.wind * (reduce ? 0.3 : 1);
+  GRASS.uniforms.uR.value = world.bloomR; groundMat.uniforms.uR.value = world.bloomR;
+  skyMat.uniforms.mixv.value = world.skyMix;
+  const fc = new THREE.Color(COL.voidBg).lerp(new THREE.Color(COL.fog), world.skyMix);
+  scene.fog.color.copy(fc); GRASS.uniforms.fogC.value.copy(fc); groundMat.uniforms.fogC.value.copy(fc);
+  updateTrees(dt);
+}
+
+// ================= props =================
+function makePebble(){
+  const g = new THREE.Group();
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2, 1), new THREE.MeshStandardMaterial({color: lin(COL.rock), roughness: 0.9}));
+  rock.scale.set(1.15, 0.72, 1); rock.position.y = 0.13; g.add(rock);
+  return {g, rock};
+}
+function makeEnvelope(){
+  const g = new THREE.Group();
+  const paper = new THREE.MeshStandardMaterial({color: lin('#fbf8f1'), roughness: 0.8});
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.42), paper); body.position.y = 0.03; g.add(body);
+  const flapG = new THREE.BufferGeometry(); flapG.setAttribute('position', new THREE.Float32BufferAttribute([-0.31, 0, -0.21, 0.31, 0, -0.21, 0, 0, 0.06], 3)); flapG.computeVertexNormals();
+  const flap = new THREE.Mesh(flapG, new THREE.MeshStandardMaterial({color: lin('#ece6da'), roughness: 0.8, side: THREE.DoubleSide})); flap.position.y = 0.052; g.add(flap);
+  return {g};
+}
+function makeLetterMesh(){ // small letter held in a hand
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, 0.02), new THREE.MeshStandardMaterial({color: lin('#fbf8f1'), roughness: 0.8})); g.add(m);
+  const v = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.1), new THREE.MeshBasicMaterial({color: lin('#e3dccd')})); v.position.set(0, 0.04, 0.012); v.rotation.z = Math.PI; g.add(v);
+  return g;
+}
+function makeMailbox(){
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({color: lin(COL.post), roughness: 1});
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.1, 8), wood); post.position.y = 0.55; g.add(post);
+  const boxM = new THREE.MeshStandardMaterial({color: lin(COL.mail), roughness: 0.85});
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.6), boxM); box.position.y = 1.22; g.add(box);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.6, 16, 1, false, 0, Math.PI), boxM); roof.rotation.z = Math.PI / 2; roof.rotation.y = Math.PI / 2; roof.position.y = 1.39; g.add(roof);
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.08), new THREE.MeshStandardMaterial({color: lin('#e8b44c')})); flag.position.set(0.24, 1.3, 0.1); g.add(flag);
+  g.add(blobShadow(1.2, 1.0, 0.35));
+  return {g, flag};
+}
+// a memory cloud in the sky: a few soft mist puffs
+function makeSkyCloud(){
+  const g = new THREE.Group();
+  const mat = mist('#ffffff', '#ffe0ea', 0.55, 0.9);
+  for (const [x, y, z, r] of [[0, 0, 0, 1.1], [-1.1, -0.25, 0.1, 0.8], [1.15, -0.2, -0.1, 0.85], [0.4, 0.55, 0, 0.75], [-0.5, 0.35, -0.2, 0.7]]){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), mat); m.position.set(x, y, z); g.add(m); }
+  return g;
+}
+
+// ================= the cloud character rig (shared by Tiny You and the Delivery Guy) =================
+const UP = new THREE.Vector3(0, 1, 0);
+const TOP = (() => { let best = {x: 0, y: -9}; for (let x = -1.2; x <= 1.2; x += 0.01){ let lo = 0, hi = 2; if (d2(x, 0) > 0) continue; for (let i = 0; i < 24; i++){ const m = (lo + hi) / 2; if (d2(x, m) < 0) lo = m; else hi = m; } if (lo > best.y) best = {x, y: lo}; } return best; })();
+const LIFT = -SHAPE.groundY; // the body's origin sits this high above the ground
+const DARK = new THREE.MeshBasicMaterial({color: lin('#262a3d')});
+const LEG_GEO = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false), BALL = new THREE.SphereGeometry(1, 24, 16);
+
+function makeCharacter(opts = {}){
+  const root = new THREE.Group(); scene.add(root);         // world position on the ground
+  const rig = new THREE.Group(); rig.position.y = LIFT; root.add(rig); // faces the way it's going
+  const body = new THREE.Group(); rig.add(body);
+  const bodyMat = opts.bodyMat || BODY_MAT, hazeMat = opts.hazeMat || HAZE_MAT, handMat = opts.handMat || LIMB_MAT;
+  body.add(new THREE.Mesh(BODY_GEO, bodyMat));
+  const haze = new THREE.Mesh(BODY_GEO, hazeMat); haze.scale.setScalar(1.07); body.add(haze);
+  // mouth only: calm smile, open happy smile, small round "oh"
+  const MOUTH = new THREE.MeshBasicMaterial({color: opts.mouth || '#4a4580'});
+  const calm = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.022, 10, 32, Math.PI * .62), MOUTH); calm.rotation.z = Math.PI * 1.19;
+  const happy = new THREE.Mesh(new THREE.CircleGeometry(0.14, 32, Math.PI, Math.PI), MOUTH); happy.scale.set(1, 0.8, 1);
+  const oh = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 10, 24), MOUTH);
+  const mh = new THREE.Group(); mh.add(calm, happy, oh); onFront(mh, SHAPE.mouthX, SHAPE.mouthY + 0.03); body.add(mh);
+  if (opts.cap){
+    const capMat = new THREE.MeshStandardMaterial({color: lin('#3e5f95'), roughness: 0.8});
+    const cap = new THREE.Group();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), capMat); dome.scale.set(1, 0.62, 1); cap.add(dome);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 20, 1, false, -Math.PI / 2, Math.PI), capMat); brim.position.set(0, 0.01, 0.3); brim.scale.set(1.15, 1, 0.9); cap.add(brim);
+    cap.position.set(TOP.x, TOP.y - 0.06, 0); cap.rotation.x = -0.08; body.add(cap);
+  }
+  const legs = SHAPE.legsX.map((x, i) => { const leg = new THREE.Mesh(LEG_GEO, DARK), foot = new THREE.Mesh(BALL, DARK); rig.add(leg, foot); return {x, s: i ? 1 : -1, top: bottomAt(x), leg, foot}; });
+  const arms = SHAPE.hands.map((hd, i) => { const hand = new THREE.Mesh(BALL, handMat); hand.scale.setScalar(SHAPE.handR); rig.add(hand); const s = i ? 1 : -1; return {s, rest: new THREE.Vector3(hd[0], hd[1], 0.16), shX: sideAt(s, SHAPE.shoulderY), hand, tube: null, pos: new THREE.Vector3(hd[0], hd[1], 0.16)}; });
+  const sh = blobShadow(2.6, 1.8, 0.45); root.add(sh);
+  const ch = {root, rig, body, haze, legs, arms, calm, happy, oh, sh,
+    x: 0, z: 0, yaw: 0, yawTarget: 0, faceYou: true, stillT: 0, moving: false, dist: 0, path: null, speed: 2.2,
+    w: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0},
+    target: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0},
+    hopT: -1, mouth: 'calm', happyUntil: 0, handItem: null, headItem: null, alpha: 1, name: opts.name || '', t0: performance.now() - Math.random() * 5000, visible: true};
+  return ch;
+}
+function setPose(ch, p){ for (const k of Object.keys(ch.target)) ch.target[k] = p[k] || 0; }
+function hop(ch){ ch.hopT = 0; }
+function walkTo(ch, x, z, speed){ return new Promise(r => { ch.path = {x, z, speed: speed || ch.speed, r}; }); }
+function stopWalk(ch){ if (ch.path){ const r = ch.path.r; ch.path = null; r(); } }
+const yawTo = (ch, x, z) => Math.atan2(x - ch.x, z - ch.z);
+function faceAngle(ch, a){ ch.faceYou = false; ch.yawTarget = a; return until(() => Math.abs(angDiff(ch.yaw, a)) < 0.04); }
+function facePoint(ch, x, z){ return faceAngle(ch, yawTo(ch, x, z)); }
+function faceCamera(ch){ ch.faceYou = true; }
+const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+
+const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+function updateCharacter(ch, dt, now, cameraPos){
+  ch.root.visible = ch.visible;
+  if (!ch.visible) return;
+  // walking along a path
+  ch.moving = false;
+  if (ch.path){
+    const dx = ch.path.x - ch.x, dz = ch.path.z - ch.z, d = Math.hypot(dx, dz), step = ch.path.speed * dt;
+    if (d <= step){ moveChar(ch, dx, dz); const r = ch.path.r; ch.path = null; r(); }
+    else moveChar(ch, dx / d * step, dz / d * step);
+  }
+  // turning: toward where it walks; after a moment of stillness, back toward you
+  if (ch.moving){ ch.stillT = 0; }
+  else { ch.stillT += dt; if (ch.faceYou && ch.stillT > 0.6) ch.yawTarget = Math.atan2(cameraPos.x - ch.x, cameraPos.z - ch.z); }
+  ch.yaw += angDiff(ch.yaw, ch.yawTarget) * Math.min(1, dt * 7);
+  ch.root.position.set(ch.x, 0, ch.z); ch.rig.rotation.y = ch.yaw;
+  // pose weights ease toward their targets
+  for (const k of Object.keys(ch.w)) ch.w[k] += (ch.target[k] - ch.w[k]) * Math.min(1, dt * 6);
+  const W = ch.w, t = (now - ch.t0) / 1000, calmK = reduce ? 0.4 : 1;
+  // breathing: 4 s in, 6 s out
+  const cyc = t % 10, kk = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * kk)) / 2, amp = 0.04 * calmK;
+  // hop
+  let hopY = 0; if (ch.hopT >= 0){ ch.hopT += dt; const k = ch.hopT / 0.55; if (k >= 1) ch.hopT = -1; else hopY = Math.sin(k * Math.PI) * 0.45; }
+  const walkPh = ch.dist / 0.95 * Math.PI * 2, walking = ch.moving;
+  const drop = W.squat * 0.2 + W.grab * 0.3 + W.sit * 0.5;
+  ch.body.position.y = -drop + hopY + (walking ? Math.abs(Math.sin(walkPh)) * 0.06 : 0) + W.cheer * Math.abs(Math.sin(t * 7)) * 0.05;
+  ch.body.rotation.x = W.squat * 0.07 + W.grab * 0.14 - W.look * 0.24;
+  ch.body.rotation.z = (walking ? Math.sin(walkPh) * 0.035 : 0) + W.sheep * 0.09;
+  ch.body.scale.set(1 - amp * 0.5 * breath, 1 + amp * breath, 1 - amp * 0.5 * breath);
+  ch.haze.scale.setScalar(1.07 + breath * 0.04);
+  // mouth
+  const talking = typeof isTalking === 'function' && isTalking(ch);
+  const m = talking ? (Math.floor(now / 120) % 2 ? 'happy' : 'calm') : (now < ch.happyUntil || W.cheer > 0.5 || W.wave > 0.5 ? 'happy' : ch.mouth);
+  ch.calm.visible = m === 'calm'; ch.happy.visible = m === 'happy'; ch.oh.visible = m === 'oh';
+  // legs: straight dark sticks from the underside of the body to small feet
+  for (const L of ch.legs){
+    const p = walkPh + (L.s > 0 ? Math.PI : 0), lift = walking ? Math.max(0, Math.sin(p)) * 0.18 : 0, fz = walking ? Math.cos(p) * 0.12 : 0;
+    const hip = new THREE.Vector3(L.x, L.top * ch.body.scale.y + ch.body.position.y, 0);
+    const standFoot = new THREE.Vector3(L.x, SHAPE.groundY + 0.05 + lift + hopY * 0.7, 0.02 + fz);
+    const sitFoot = new THREE.Vector3(L.x * 1.15, SHAPE.groundY + 0.06, 0.75);
+    const foot = standFoot.lerp(sitFoot, W.sit);
+    tmpV.subVectors(foot, hip); const len = Math.max(0.01, tmpV.length()); tmpQ.setFromUnitVectors(UP, tmpV.clone().normalize());
+    L.leg.position.copy(hip).add(foot).multiplyScalar(0.5); L.leg.quaternion.copy(tmpQ); L.leg.scale.set(0.042, len, 0.042);
+    L.foot.position.set(foot.x + L.s * 0.06 * (1 - W.sit), foot.y - 0.02, foot.z + 0.03); L.foot.scale.set(0.11, 0.05, 0.09);
+  }
+  // arms: dark lines from the body's side to cloud mittens; each pose pulls the hands somewhere
+  const bodyY = ch.body.position.y, swingK = walking ? 1 : 0;
+  for (const A of ch.arms){
+    const right = A.s > 0;
+    let h = A.rest.clone(); h.y += bodyY * 0.85 + breath * 0.03 * calmK; h.z += swingK * -Math.cos(walkPh + (right ? 0 : Math.PI)) * 0.2;
+    const mixTo = (v, w) => { if (w > 0.001) h.lerp(v, w); };
+    mixTo(new THREE.Vector3(A.s * 1.25, SHAPE.groundY + 0.2, 0.15), W.sit);
+    mixTo(new THREE.Vector3(A.s * 0.95, 0.85 + Math.abs(Math.sin(t * 7)) * 0.08, 0.25), W.cheer);
+    if (right){
+      mixTo(new THREE.Vector3(1.0 + Math.sin(t * 9) * 0.12, 0.75, 0.3), W.wave);
+      mixTo(new THREE.Vector3(0.45, -0.1, 0.55), W.squat * 0.4);
+      mixTo(new THREE.Vector3(0.3, SHAPE.groundY + 0.2, 0.7), W.grab);
+      mixTo(new THREE.Vector3(0.95, 0.0, 0.55), W.hold);
+      mixTo(new THREE.Vector3(TOP.x + 0.3, TOP.y + 0.12 + bodyY, 0.15), W.put);
+      mixTo(new THREE.Vector3(0.55, -0.15, 1.0), W.reachR);
+    } else {
+      mixTo(new THREE.Vector3(-0.3, SHAPE.groundY + 0.25, 0.6), W.squat * 0.3);
+      mixTo(new THREE.Vector3(-0.55, -0.15, 1.0), W.reachL);
+      mixTo(new THREE.Vector3(-0.25, TOP.y - 0.05 + bodyY, 0.45), W.sheep); // a hand to the head, a little shy
+    }
+    A.pos.copy(h);
+    const sh = new THREE.Vector3(A.shX * ch.body.scale.x + A.s * 0.01, SHAPE.shoulderY * ch.body.scale.y + bodyY, 0);
+    const mid = sh.clone().add(h).multiplyScalar(0.5).add(new THREE.Vector3(A.s * 0.06, 0.07, 0));
+    const end = h.clone().sub(h.clone().sub(mid).normalize().multiplyScalar(SHAPE.handR * 0.97));
+    if (A.tube){ ch.rig.remove(A.tube); A.tube.geometry.dispose(); }
+    A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, end]), 14, 0.026, 6, false), DARK); ch.rig.add(A.tube);
+    A.hand.position.copy(h);
+  }
+  // what it carries: in the right hand, or on top of its head
+  if (ch.handItem){ const hp = ch.arms[1].pos; ch.handItem.position.set(hp.x, hp.y + SHAPE.handR + 0.08, hp.z); }
+  if (ch.headItem){ ch.headItem.position.set(TOP.x, TOP.y * ch.body.scale.y + bodyY + 0.02, 0); }
+  ch.sh.scale.setScalar(1 - Math.min(0.5, hopY));
+}
+function moveChar(ch, dx, dz){
+  const d = Math.hypot(dx, dz); if (d <= 0) return;
+  ch.x += dx; ch.z += dz; ch.dist += d; ch.moving = true;
+  ch.yawTarget = Math.atan2(dx, dz);
+  if (ch === player){
+    ch.stepAcc = (ch.stepAcc || 0) + d;
+    if (ch.stepAcc > 0.48){ ch.stepAcc = 0; ch.side = !ch.side; footprint(ch); }
+  }
+}
+// faint footprints, only while the world is still white
+const prints = [];
+const printGeo = new THREE.CircleGeometry(0.07, 12);
+function footprint(ch){
+  if (world.bloom > 0.02) return;
+  const m = new THREE.Mesh(printGeo, new THREE.MeshBasicMaterial({color: lin('#cfc8d8'), transparent: true, opacity: 0.6, depthWrite: false}));
+  const side = ch.side ? 1 : -1, c = Math.cos(ch.yaw), s = Math.sin(ch.yaw);
+  m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.4, 1); m.position.set(ch.x + c * side * 0.3, 0.015, ch.z - s * side * 0.3);
+  scene.add(m); prints.push({m, t: 0});
+}
+function updatePrints(dt){ for (let i = prints.length - 1; i >= 0; i--){ const p = prints[i]; p.t += dt; p.m.material.opacity = 0.6 * Math.max(0, 1 - p.t / 5); if (p.t > 5 || world.bloom > 0.5){ scene.remove(p.m); p.m.material.dispose(); prints.splice(i, 1); } } }
+// hand an item to a character's right hand / head (the item is a mesh in the rig)
+function giveHand(ch, mesh){ if (ch.handItem) ch.rig.remove(ch.handItem); ch.handItem = mesh; if (mesh){ mesh.position.set(0, 0, 0); mesh.rotation.set(0, 0, 0); ch.rig.add(mesh); } }
+function giveHead(ch, mesh){ if (ch.headItem) ch.rig.remove(ch.headItem); ch.headItem = mesh; if (mesh){ mesh.rotation.set(0, 0, 0); ch.rig.add(mesh); } }
+
+// ================= time helpers =================
+const timers = [], conds = [];
+const wait = ms => new Promise(r => timers.push({t: ms, r}));
+const until = pred => new Promise(r => conds.push({pred, r}));
+let runId = 0;
+function guard(id){ if (id !== runId) throw new Error('cancelled'); }
+
+// ================= characters & props =================
+const WORLD_BODY = mist('#fbeef4', '#ffd2dc', 0.86, 0.97), WORLD_HAZE = mist('#ffe6ee', '#e3d6ff', 0, 0.22, true);
+const player = makeCharacter({name: '', bodyMat: WORLD_BODY, hazeMat: WORLD_HAZE});
+player.voice = 520;
+const PEACH_BODY = mist('#fff0e6', '#ffc9b0', 0.86, 0.97), PEACH_HAZE = mist('#ffeadf', '#ffd6c6', 0, 0.26, true), PEACH_HAND = mist('#ffe9dd', '#ffd2bf', 0.8, 0.98);
+const courier = makeCharacter({name: 'Delivery Guy', bodyMat: PEACH_BODY, hazeMat: PEACH_HAZE, handMat: PEACH_HAND, mouth: '#8a4a3a', cap: true});
+courier.voice = 330; courier.speed = 1.9; courier.visible = false;
+const pebble = makePebble(), envelope = makeEnvelope(), mailbox = makeMailbox();
+const pebbleGlint = glow(0.7, '#ffe7a6'), envGlint = glow(0.8, '#ffffff');
+pebble.g.add(pebbleGlint); pebbleGlint.position.y = 0.4;
+envelope.g.add(envGlint); envGlint.position.y = 0.35;
+const pebbleShadow = blobShadow(0.7, 0.5, 0.4); pebble.g.add(pebbleShadow);
+let skyCloud = null, star = null, orb = null;
+const state = {};
+
+// ================= camera: follows Tiny You; flick up to look at the sky =================
+const cam = {tx: 0, tz: 0, look: 0, lookTarget: 0, shake: 0};
+let allowSky = false, control = false, freeRoam = false;
+function updateCamera(dt){
+  let fx = player.x, fz = player.z;
+  if (courier.visible && Math.abs(courier.x - player.x) < 7){ fx = (player.x + courier.x) / 2; fz = (player.z + courier.z) / 2; }
+  cam.tx += (fx - cam.tx) * Math.min(1, dt * 2.2); cam.tz += (fz - cam.tz) * Math.min(1, dt * 2.2);
+  cam.look += (cam.lookTarget - cam.look) * Math.min(1, dt * 2.4); if (Math.abs(cam.lookTarget - cam.look) < 0.002) cam.look = cam.lookTarget;
+  const k = smooth(cam.look);
+  const pf = clamp((1.05 - camera.aspect) / 0.55, 0, 1); // 0 on wide screens, 1 on a phone held upright
+  camera.position.set(cam.tx, lerp(lerp(5.4, 7.6, pf), 3.2, k), cam.tz + lerp(lerp(10.2, 15.2, pf), 9.2, k));
+  camera.lookAt(cam.tx, lerp(lerp(1.1, 0.8, pf), 10.5, k), cam.tz + lerp(0, -14, k));
+}
+function setSky(up){ cam.lookTarget = up ? 1 : 0; }
+
+// ================= input: drag to walk, tap things, flick for the sky =================
+let ptr = null; const keys = new Set();
+const joy = $('joy'), joyThumb = $('joyThumb');
+canvas.addEventListener('pointerdown', e => { if (ptr) return; ptr = {id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), moved: false}; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+canvas.addEventListener('pointermove', e => { if (!ptr || e.pointerId !== ptr.id) return; ptr.x = e.clientX; ptr.y = e.clientY; if (Math.hypot(ptr.x - ptr.x0, ptr.y - ptr.y0) > 9) ptr.moved = true; });
+function endPtr(e){
+  if (!ptr || e.pointerId !== ptr.id) return;
+  const dur = performance.now() - ptr.t0, dx = ptr.x - ptr.x0, dy = ptr.y - ptr.y0;
+  if (!ptr.moved && dur < 450) onTap(ptr.x, ptr.y);
+  else if (allowSky && dur < 420 && Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx) * 1.3) setSky(dy < 0);
+  ptr = null; joy.hidden = true;
+}
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', e => { if (ptr && e.pointerId === ptr.id){ ptr = null; joy.hidden = true; } });
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  keys.add(e.key.toLowerCase());
+  if ((e.key === ' ' || e.key === 'Enter') && sayState){ e.preventDefault(); advanceSay(); }
+  if (allowSky && e.key === 'PageUp') setSky(true);
+  if (allowSky && e.key === 'PageDown') setSky(false);
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+const picks = []; // {obj, hit} invisible spheres you can tap
+function pickable(parent, radius, y = 0){ const s = new THREE.Mesh(new THREE.SphereGeometry(radius, 8, 6), new THREE.MeshBasicMaterial({visible: false})); s.position.y = y; parent.add(s); return s; }
+const raycaster = new THREE.Raycaster();
+let tapTarget = null;
+function tapOn(obj){ return new Promise(r => { tapTarget = {obj, r}; }); }
+function onTap(sx, sy){
+  if (sayState || !modalEl.hidden) return;
+  const r = canvas.getBoundingClientRect();
+  raycaster.setFromCamera({x: (sx - r.left) / r.width * 2 - 1, y: -((sy - r.top) / r.height * 2 - 1)}, camera);
+  if (tapTarget && raycaster.intersectObject(tapTarget.obj, true).length){ const t = tapTarget; tapTarget = null; t.r(); return; }
+  if (freeRoam) roamTap();
+}
+function roamTap(){
+  if (skyCloud && cam.look > 0.9 && raycaster.intersectObject(skyCloud, true).length){ memoryCard(state.cloud); return; }
+  if (star && cam.look > 0.9 && raycaster.intersectObject(star.pick, true).length){ toast(state.capsule.exact ? `Sealed · arrives ${fmt(state.capsule.date)}` : 'Sealed · arrives someday soon'); return; }
+  if (raycaster.intersectObject(player.pick, true).length){ player.happyUntil = performance.now() + 1200; hop(player); return; }
+  // tap the grass: sit down or stand up
+  if (cam.look < 0.1){ const sitting = player.target.sit > 0.5; setPose(player, sitting ? {} : {sit: 1}); }
+}
+player.pick = pickable(player.rig, 1.3, 0);
+
+function updateControl(dt){
+  if (!control || cam.look > 0.1 || sayState || !modalEl.hidden){ if (!ptr) joy.hidden = true; return; }
+  let vx = 0, vz = 0;
+  if (ptr && ptr.moved){
+    vx = ptr.x - ptr.x0; vz = ptr.y - ptr.y0;
+    const m = Math.hypot(vx, vz), cl = Math.min(m, 44);
+    joy.hidden = false; joy.style.left = ptr.x0 + 'px'; joy.style.top = ptr.y0 + 'px';
+    joyThumb.style.transform = `translate(${vx / (m || 1) * cl}px, ${vz / (m || 1) * cl}px)`;
+  }
+  if (keys.has('arrowleft') || keys.has('a')) vx -= 50; if (keys.has('arrowright') || keys.has('d')) vx += 50;
+  if (keys.has('arrowup') || keys.has('w')) vz -= 50; if (keys.has('arrowdown') || keys.has('s')) vz += 50;
+  const mag = Math.hypot(vx, vz);
+  if (mag > 6){
+    if (player.target.sit > 0.5) setPose(player, {});
+    const sp = player.speed * Math.min(1, mag / 50) * dt;
+    let nx = player.x + vx / mag * sp, nz = player.z + vz / mag * sp;
+    const rr = Math.hypot(nx, nz); if (rr > 9){ nx *= 9 / rr; nz *= 9 / rr; }
+    moveChar(player, nx - player.x, nz - player.z);
+  }
+}
+
+// ================= the onboarding (Beats 1–8) =================
+function reset(){
+  runId++;
+  for (const ch of [player, courier]){ ch.path = null; setPose(ch, {}); for (const k of Object.keys(ch.w)) ch.w[k] = 0; giveHand(ch, null); giveHead(ch, null); ch.faceYou = true; ch.mouth = 'calm'; ch.happyUntil = 0; }
+  player.x = 0; player.z = 0; player.yaw = 0; player.yawTarget = 0; courier.visible = false;
+  world.bloom = 0; world.bloomR = 0; world.skyMix = 0;
+  for (const tr of trees){ tr.t = -1; tr.g.scale.setScalar(0.001); }
+  scene.add(pebble.g); pebble.g.position.set(2.1, 0, 2.6); pebble.g.visible = false; pebbleGlint.visible = true; pebbleShadow.visible = true;
+  scene.add(envelope.g); envelope.g.visible = false;
+  scene.add(mailbox.g); mailbox.g.visible = false; mailbox.g.scale.setScalar(0.001);
+  if (skyCloud){ scene.remove(skyCloud); skyCloud = null; } if (star){ scene.remove(star); star = null; } if (orb){ scene.remove(orb.s); orb = null; }
+  cam.look = cam.lookTarget = 0; cam.tx = 0; cam.tz = 0;
+  allowSky = false; control = false; freeRoam = false; tapTarget = null; timers.length = 0; conds.length = 0;
+  Object.assign(state, {name: '', pebbleText: '', kind: 'real', letGo: null, start: performance.now(), knock: false, capsule: null, cloud: null});
+  hideHint(); setBeat(1, 'The Mirror');
+}
+function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(step); else r(); }; step(); }); }
+function headWorld(ch){ const v = new THREE.Vector3(TOP.x, LIFT + TOP.y + ch.body.position.y + 0.15, 0); v.applyAxisAngle(UP, ch.yaw); v.x += ch.x; v.z += ch.z; return v; }
+async function pickUp(ch, thing, G, holdMesh){
+  const p = thing.g.position, a = Math.atan2(p.x - ch.x, p.z - ch.z);
+  await walkTo(ch, p.x - Math.sin(a) * 0.85, p.z - Math.cos(a) * 0.85, 1.8); G();
+  await facePoint(ch, p.x, p.z); G();
+  setPose(ch, {grab: 1}); await wait(520); G();
+  if (holdMesh !== thing.g) thing.g.visible = false;
+  giveHand(ch, holdMesh);
+  setPose(ch, {hold: 1}); await wait(350); G();
+  faceCamera(ch); await wait(650); G();
+}
+async function run(){
+  reset(); const id = runId, G = () => guard(id);
+  try {
+    await wait(900); G();
+    setPose(player, {wave: 1});
+    await say('I am you, and you are me…'); G();
+    setPose(player, {});
+    await say("…let's figure it out together."); G();
+    setPose(player, {sheep: 1});
+    await say("Honestly? I have no idea what I'm doing either."); G();
+    setPose(player, {});
+    { const a = await ask('What do people call us?', {placeholder: 'a name, or a nickname', alt: 'Skip', max: 24, rows: 1}); G(); state.name = classifyReply(a.text) === 'real' ? a.text : ''; }
+    await wait(400); G();
+    player.happyUntil = performance.now() + 1500; hop(player);
+    await say(state.name ? `${state.name}. Okay. That's us, then.` : "No name for now? That's okay. We'll figure that out too."); G();
+    pebble.g.visible = true; control = true;
+    hint('Drag anywhere to walk');
+    until(() => player.moving).then(() => { if (id === runId) setTimeout(() => { if (id === runId && control) hint('Something is glinting over there…'); }, 2500); });
+    await until(() => Math.hypot(player.x - pebble.g.position.x, player.z - pebble.g.position.z) < 1.7); G();
+    control = false; hideHint();
+
+    // Beat 2: the first pebble
+    setBeat(2, 'The First Pebble');
+    { const p = pebble.g.position, a = Math.atan2(p.x - player.x, p.z - player.z);
+      await walkTo(player, p.x - Math.sin(a) * 0.85, p.z - Math.cos(a) * 0.85, 1.6); G();
+      await facePoint(player, p.x, p.z); G(); }
+    setPose(player, {squat: 1}); player.mouth = 'oh'; await wait(900); G();
+    setPose(player, {}); player.mouth = 'calm'; await wait(300); G();
+    faceCamera(player); await wait(500); G();
+    await say('Hmm? A pebble… that reminds me of something.'); G();
+    const a = await ask('How about you?', {placeholder: "one tiny thing that's weighing on you…", alt: "I don't know yet"}); G();
+    const kind = a.alt ? 'unsure' : classifyReply(a.text);
+    state.pebbleText = kind === 'real' ? a.text : ''; state.kind = kind;
+    await wait(a.alt ? 300 : 700); G();
+    await say({light: "Nothing? Then today's a light one. I like that.", unsure: "That's okay. Nobody really does.", real: 'Mm. Thank you for telling me.'}[kind]); G();
+    pebbleGlint.visible = false; pebbleShadow.visible = false;
+    await pickUp(player, pebble, G, pebble.g);
+    await say({unsure: "A mystery pebble, then. I'll hold on to it for us.", light: "I'll keep this one anyway. Just a pebble, for now.", real: "I'll hold on to it for us, for now."}[kind]); G();
+    setPose(player, {put: 1}); await wait(650); G();
+    giveHand(player, null); giveHead(player, pebble.g); setPose(player, {}); await wait(400); G();
+    await say('One pebble at a time.'); G();
+
+    // Beat 3: the ground blooms
+    setBeat(3, 'Bloom');
+    world.bloomCenter.set(player.x, player.z);
+    const bloom = tween(3600, k => { const e = 1 - Math.pow(1 - k, 3); world.bloomR = e * 32; world.bloom = k; world.skyMix = Math.min(1, k * 1.3); });
+    await wait(400); G();
+    { const ex = player.x < 0 ? player.x + 2.7 : player.x - 2.7, ez = clamp(player.z - 1.6, -4, 4); envelope.g.position.set(ex, 0, ez); envelope.g.visible = true; envGlint.visible = true; }
+    hop(player); setPose(player, {cheer: 1}); await wait(1900); G();
+    setPose(player, {}); await bloom; G(); await wait(300); G();
+
+    // Beat 4: the envelope
+    setBeat(4, 'The Envelope');
+    await facePoint(player, envelope.g.position.x, envelope.g.position.z); G();
+    player.mouth = 'oh'; await say('Oh!'); G(); player.mouth = 'calm';
+    { const p = envelope.g.position, a2 = Math.atan2(p.x - player.x, p.z - player.z); await walkTo(player, p.x - Math.sin(a2) * 0.95, p.z - Math.cos(a2) * 0.95, 3.4); G(); await facePoint(player, p.x, p.z); G(); }
+    hint('Tap the envelope');
+    await tapOn(envelope.g); G(); hideHint();
+    envGlint.visible = false;
+    const slipLetter = makeLetterMesh();
+    await pickUp(player, envelope, G, slipLetter);
+    await slipCard(); G();
+    setPose(player, {put: 0.4}); await wait(300); G(); giveHand(player, null); setPose(player, {}); // tucked away
+    toast('Kept · 1 slip in your collection');
+
+    // Beat 5: stillness & trees
+    setBeat(5, 'Stillness & Trees');
+    await wait(500); G();
+    setPose(player, {sit: 1}); await wait(1100); G();
+    for (let i = 0; i < 8; i++){ growTree(trees[i]); await wait(280); G(); }
+    for (let i = 8; i < trees.length; i++) growTree(trees[i]);
+    await wait(1000); G();
+    await say('Feels a little lighter, sitting here.'); G();
+    const c = await choice('Want to let that pebble go… or keep carrying it for now?', ['Let it go', 'Keep carrying']); G();
+    state.letGo = c === 'Let it go';
+    if (!state.letGo){ await say("That's okay too. When we're ready, it'll float up."); G(); }
+
+    // Beat 6: look up
+    setBeat(6, 'Look Up');
+    allowSky = true;
+    hint('Flick up to look at the sky', '↑ Look up', () => setSky(true));
+    await until(() => cam.look > 0.97); G();
+    hideHint(); setPose(player, {sit: 1, look: 1});
+    if (state.letGo){
+      await wait(400); G();
+      skyCloud = makeSkyCloud(); skyCloud.position.set(player.x + 1.5, 10.8, player.z - 15); skyCloud.scale.setScalar(0.001); scene.add(skyCloud);
+      const from = headWorld(player); giveHead(player, null);
+      orb = {s: glow(0.9, '#fff3cc')}; orb.s.position.copy(from); scene.add(orb.s);
+      const to = skyCloud.position.clone();
+      await tween(2800, k => { const e = smooth(k); orb.s.position.set(lerp(from.x, to.x, e) + Math.sin(k * 9) * 0.25 * (1 - k), lerp(from.y, to.y, e), lerp(from.z, to.z, e)); }); G();
+      scene.remove(orb.s); orb = null;
+      await tween(700, k => { const e = 1 - Math.pow(1 - k, 3); skyCloud.scale.setScalar(Math.max(0.001, e * 1.2 + Math.sin(k * Math.PI) * 0.15)); }); G();
+      state.cloud = {text: state.pebbleText, kind: state.kind, date: new Date()};
+      await wait(500); G();
+      await say('There it goes.'); G();
+      hint('Tap the cloud');
+      await tapOn(skyCloud); G(); hideHint();
+      await memoryCard(state.cloud); G();
+    } else {
+      await wait(700); G();
+      await say("This is where things go when we're done with them."); G();
+    }
+    hint('Flick down to come back', '↓ Come back', () => setSky(false));
+    await until(() => cam.look < 0.03); G();
+    hideHint(); allowSky = false; setPose(player, {sit: 1});
+
+    // Beat 7: the Delivery Guy
+    setBeat(7, 'The Delivery Guy');
+    await wait(800); G();
+    { const right = player.x < 5, off = right ? player.x + 12 : player.x - 12;
+      Object.assign(courier, {visible: true, x: off, z: player.z, yaw: right ? -Math.PI / 2 : Math.PI / 2, faceYou: true});
+      const letter = makeLetterMesh(); giveHand(courier, letter); setPose(courier, {hold: 0.6});
+      const arriving = walkTo(courier, player.x + (right ? 2.45 : -2.45), player.z, 1.9);
+      await until(() => Math.abs(courier.x - player.x) < 6); G();
+      setPose(player, {}); await wait(300); G();
+      player.keepFace = true; facePoint(player, courier.x, courier.z);
+      await arriving; G();
+      courier.keepFace = false; faceCamera(courier); setPose(courier, {hold: 1});
+      await say('Letter for you!', 'Delivery Guy'); G();
+      // hand it over: they turn to each other and reach
+      courier.keepFace = true; player.keepFace = true;
+      await Promise.all([facePoint(courier, player.x, player.z), facePoint(player, courier.x, courier.z)]); G();
+      setPose(courier, {reachR: 1}); await wait(450); G();
+      setPose(player, {reachR: 1}); await wait(500); G();
+      giveHand(courier, null); giveHand(player, letter); setPose(courier, {}); await wait(250); G();
+      setPose(player, {hold: 1}); courier.keepFace = false; player.keepFace = false; faceCamera(player); faceCamera(courier); await wait(500); G();
+      await letterCard("How are you? I hope you're doing well.", sig()); G();
+      giveHand(player, null); setPose(player, {sheep: 1});
+      await say('…okay, I wrote that one. I am you, after all.'); G();
+      setPose(player, {});
+      const w = await choice('Got anything you want to send ahead?', ['Write a letter', 'Not now'], 'Delivery Guy'); G();
+      let cap = null;
+      if (w === 'Write a letter'){ cap = await capsuleCard(); G(); }
+      if (cap){
+        state.capsule = cap;
+        const mine = makeLetterMesh(); giveHand(player, mine); setPose(player, {hold: 1}); await wait(500); G();
+        courier.keepFace = true; player.keepFace = true;
+        await Promise.all([facePoint(courier, player.x, player.z), facePoint(player, courier.x, courier.z)]); G();
+        setPose(player, {reachR: 1}); await wait(450); G(); setPose(courier, {reachR: 1}); await wait(500); G();
+        giveHand(player, null); giveHand(courier, mine); setPose(player, {}); setPose(courier, {hold: 1}); await wait(400); G();
+        giveHand(courier, null); setPose(courier, {});
+        courier.keepFace = false; player.keepFace = false; faceCamera(player); faceCamera(courier);
+        star = glow(1.4, '#ffd77a'); star.position.set(player.x - 3, 12.5, player.z - 18); star.pick = pickable(star, 1.5); scene.add(star);
+        await say(cap.exact ? `Got it. I'll bring it back on ${fmt(cap.date)}.` : "Got it. Sometime in the next few months. You'll see.", 'Delivery Guy'); G();
+        const k = await choice("Can I knock when your letter comes back? That's the only time I'll knock.", ['Yes, knock', 'No thanks'], 'Delivery Guy'); G();
+        state.knock = k === 'Yes, knock';
+        await say(state.knock ? 'Deal. Just that one knock.' : "No problem. It'll be waiting in the mailbox.", 'Delivery Guy'); G();
+      } else {
+        await say('No rush. I come by now and then.', 'Delivery Guy'); G();
+      }
+      setPose(courier, {wave: 1}); await wait(1400); G(); setPose(courier, {});
+      walkTo(courier, off, courier.z, 2.0).then(() => { courier.visible = false; });
+    }
+
+    // Beat 8: landing
+    setBeat(8, 'Landing');
+    await wait(1500); G();
+    mailbox.g.position.set(clamp(player.x + 2.3, -7, 7), 0, clamp(player.z - 2.4, -7, 7)); mailbox.g.visible = true;
+    await tween(700, k => { const e = 1 - Math.pow(1 - k, 3); mailbox.g.scale.setScalar(Math.max(0.001, e + Math.sin(k * Math.PI) * 0.18)); }); G();
+    await wait(500); G();
+    await say('Whenever things feel heavy, come sit with me.'); G();
+    setPose(player, {wave: 1});
+    await say("We'll take it one pebble at a time."); G();
+    setPose(player, {}); await wait(600); G();
+    const r = await endCard((performance.now() - state.start) / 1000); G();
+    if (r === 'replay'){ run(); return; }
+    setBeat(0, 'Free roam'); control = true; allowSky = true; freeRoam = true;
+  } catch (err){ if (err.message !== 'cancelled') console.error(err); }
+}
+
+// ================= loop =================
+let last = performance.now();
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.75 ? 40 : 36; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = timers.length - 1; i >= 0; i--){ timers[i].t -= dt * 1000; if (timers[i].t <= 0){ const t = timers.splice(i, 1)[0]; t.r(); } }
+  for (let i = conds.length - 1; i >= 0; i--){ if (conds[i].pred()){ const c = conds.splice(i, 1)[0]; c.r(); } }
+  tickSay(dt * 1000);
+  if (toastT > 0){ toastT -= dt * 1000; if (toastT <= 0) toastEl.hidden = true; else if (toastT < 400) toastEl.style.opacity = toastT / 400; }
+  updateControl(dt);
+  updateWorld(dt); updatePrints(dt);
+  updateCamera(dt);
+  updateCharacter(player, dt, now, camera.position); updateCharacter(courier, dt, now, camera.position);
+  const tw = 0.6 + 0.4 * Math.sin(now / 260); pebbleGlint.material.opacity = tw * 0.9; envGlint.material.opacity = tw;
+  if (star) star.material.opacity = 0.75 + 0.25 * Math.sin(now / 400);
+  if (skyCloud) skyCloud.position.x += Math.sin(now / 3000) * 0.002;
+  placeBubble();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+$('replay').addEventListener('click', () => { modalEl.hidden = true; modalEl.innerHTML = ''; closeSay(); replyEl.hidden = true; youSay.hidden = true; youPending = false; run(); });
+for (const t of TREE_SPOTS) makeTree(t[2], t[0], t[1], t[3]);
+run();
+requestAnimationFrame(frame);
+window.__p3d = {player, courier, cam, state, world, pebble, envelope, get skyCloud(){ return skyCloud; }, project: v => { const p = v.clone().project(camera); return {x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight}; }}; // read-only hook for automated play-testing
+
+})();
+</script>
+</body></html>

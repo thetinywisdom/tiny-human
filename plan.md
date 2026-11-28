@@ -396,6 +396,7 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 31 | Character style | Moving from pixel art to **3D, Evening Mist style** (translucent, softly glowing, slow 4-in / 6-out breathing). Pixel art felt childish rather than calming. **Shape: follow the pixel cloud's own silhouette**, inflated into 3D (`explorations/tiny-you-from-pixel.html`). Generated and symmetrical shapes were rejected (they read as croissants and anatomy) |
 | 32 | **Face rule (Brian's ultimate rule)** | **Mouth only.** No eyes or any other facial feature. Expressions come from the mouth alone (small calm smile; open happy smile) |
 | 33 | Body details | A soft, cute butt (two rounded cheeks low on the back). Arms and legs are thin, simple and dark like the pixel limbs; the mitten hands stay white cloud. Arms join the body and the mittens cleanly, with no overlap showing through the mist |
+| 34 | 3D onboarding | A 3D alternative of the onboarding lives in `prototype/3d/`: same Beats 1–8 and script, the 3D Tiny You, the Delivery Guy as a peach mist cloud with a cap (mouth only, like Tiny You). **Glass UI** (frosted translucent panels) for speech bubbles, reply box, choices, cards, hints and toasts. Grass and trees sway in a slow breeze with gentle gusts. The 2D prototype stays for comparison |
 
 ---
 

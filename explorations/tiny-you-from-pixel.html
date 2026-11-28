@@ -55,7 +55,7 @@ footer{color:var(--muted);font-size:13px;max-width:72ch}
   <header>
     <div class="eyebrow">The Tiny Wisdom · Evening Mist</div>
     <h1>Tiny You, from the pixel cloud</h1>
-    <p class="lede">The exact outline of the pixel cloud, smoothed and inflated like a soft pillow: rounded at the edges, fuller in the middle. Face, hands and legs sit where they do on the pixel version. Move your pointer and it looks at you; stroke it, tap it, or try Walk, Wave and Turn.</p>
+    <p class="lede">The exact outline of the pixel cloud, smoothed and inflated like a soft pillow: rounded at the edges, fuller in the middle. The only feature is the mouth. Hands and legs sit where they do on the pixel version. Move your pointer and it looks at you; stroke it, tap it, or try Walk, Wave, Turn and Back.</p>
   </header>
   <div class="grid">
     <article class="study"><div class="stage pix" id="pix" aria-label="The original pixel cloud, idle animation"><canvas id="pixc"></canvas></div><div class="label"><b>Pixel original</b><span>From the Cloud Crew sheet, for reference</span></div></article>
@@ -101,7 +101,16 @@ function d2(x, y){ // signed distance to the smoothed outline, in world units (n
 }
 const RIM = 0.42, BULGE = 0.25, DEPTH = 1.0;
 const thick = din => Math.sqrt(2 * RIM * din + BULGE * din * din) * DEPTH;
-function sdf(x, y, z){ const e = d2(x, y); return e >= 0 ? Math.hypot(e, z) : Math.abs(z) - thick(-e); }
+function sdfBody(x, y, z){ const e = d2(x, y); return e >= 0 ? Math.hypot(e, z) : Math.abs(z) - thick(-e); }
+let BUTT = [];
+function sdf(x, y, z){
+  let d = sdfBody(x, y, z);
+  for (const [bx, by, bz, br] of BUTT){ // soft union, small blend so the cheeks keep their little crease
+    const di = Math.hypot(x - bx, (y - by) * 1.12, (z - bz) * 0.9) - br, k = 0.07, h = Math.max(k - Math.abs(d - di), 0);
+    d = Math.min(d, di) - h * h * 0.25 / k;
+  }
+  return d;
+}
 function grad(x, y, z, e = 0.01){ return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize(); }
 function frontAt(x, y){ // the front surface point at (x, y)
   let lo = 0, hi = 2; if (sdf(x, y, 0) > 0) return new THREE.Vector3(x, y, 0);
@@ -154,9 +163,13 @@ function mist(inner, rim, a0, a1, halo = false){
     fragmentShader: 'uniform vec3 inner; uniform vec3 rim; uniform float a0; uniform float a1; uniform float halo; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 1.8); vec3 col = mix(inner, rim, f) + vec3(0.07,0.06,0.08) * clamp(vN.y,0.0,1.0) - vec3(0.05,0.05,0.02) * clamp(-vN.y,0.0,1.0); float a = mix(a0, a1, f); if (halo > 0.5) { float e = 1.0 - max(dot(vN, vV), 0.0); a = a1 * smoothstep(0.0, 0.45, e) * (1.0 - smoothstep(0.55, 1.0, e)); } gl_FragColor = vec4(col, a); }'});
 }
 const BODY_MAT = mist('#fbeef4', '#ffd2dc', 0.62, 0.95), HAZE_MAT = mist('#ffe6ee', '#e3d6ff', 0, 0.26, true), LIMB_MAT = mist('#efe2f3', '#ffd9e2', 0.8, 0.98);
-const EYE_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#6c5f9a', transparent: true, opacity: .8});
+const MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), LEG_MAT = new THREE.MeshBasicMaterial({color: '#262a3d'});
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 0.88, 1, 16, 1, true);
+const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 1, 1, 12, 1, false);
+{ // cheeks sit low on the back, between the legs, just behind the body's back surface
+  const cx = (SHAPE.legsX[0] + SHAPE.legsX[1]) / 2, by = bottomAt(cx) + 0.3, t = thick(-d2(cx, by));
+  BUTT = [[cx - 0.27, by, -(t * 0.72), 0.32], [cx + 0.27, by, -(t * 0.72), 0.32]];
+}
 const BODY_GEO = bodyGeometry(96);
 
 // ---------- one study ----------
@@ -167,22 +180,17 @@ function study(el){
   const root = new THREE.Group(), body = new THREE.Group(); scene.add(root); root.add(body);
   body.add(new THREE.Mesh(BODY_GEO, BODY_MAT));
   const haze = new THREE.Mesh(BODY_GEO, HAZE_MAT); haze.scale.setScalar(1.07); body.add(haze);
-  // face, placed where the pixel face is
-  const face = {calm: [], happy: []};
-  for (const ex of SHAPE.eyes){
-    const calm = new THREE.Mesh(SPHERE, EYE_MAT); calm.scale.set(0.048, 0.064, 0.022);
-    const h1 = new THREE.Group(); h1.add(calm); onFront(h1, ex, SHAPE.eyeY); body.add(h1); face.calm.push(calm);
-    const h2 = new THREE.Group(); h2.add(new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.013, 8, 24, Math.PI), EYE_MAT)); onFront(h2, ex, SHAPE.eyeY); body.add(h2); face.happy.push(h2);
-  }
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.013, 8, 24, Math.PI * .62), MOUTH_MAT); mouth.rotation.z = Math.PI * 1.19;
-  const mh = new THREE.Group(); mh.add(mouth); onFront(mh, SHAPE.mouthX, SHAPE.mouthY + 0.03); body.add(mh);
+  // the only feature is the mouth, where the pixel mouth is: a small calm smile, or an open happy smile
+  const calmMouth = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 8, 24, Math.PI * .62), MOUTH_MAT); calmMouth.rotation.z = Math.PI * 1.19;
+  const happyMouth = new THREE.Mesh(new THREE.CircleGeometry(0.085, 28, Math.PI, Math.PI), MOUTH_MAT); happyMouth.scale.set(1, 0.8, 1);
+  const mh = new THREE.Group(); mh.add(calmMouth, happyMouth); onFront(mh, SHAPE.mouthX, SHAPE.mouthY + 0.03); body.add(mh);
   // legs where the pixel legs are
-  const legs = SHAPE.legsX.map((x, i) => { const leg = new THREE.Mesh(LEG, LIMB_MAT), foot = new THREE.Mesh(SPHERE, LIMB_MAT); root.add(leg, foot); return {x, s: i ? 1 : -1, top: bottomAt(x), leg, foot}; });
+  const legs = SHAPE.legsX.map((x, i) => { const leg = new THREE.Mesh(LEG, LEG_MAT), foot = new THREE.Mesh(SPHERE, LEG_MAT); root.add(leg, foot); return {x, s: i ? 1 : -1, top: bottomAt(x), leg, foot}; });
   const groundY = SHAPE.groundY;
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.3), new THREE.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending}));
   pool.rotation.x = -Math.PI / 2; pool.position.y = groundY - 0.02; scene.add(pool);
   // arms: from the body's sides to round mittens where the pixel hands are
-  const arms = hands ? SHAPE.hands.map((hd, i) => { const hand = new THREE.Mesh(SPHERE, LIMB_MAT); hand.scale.setScalar(SHAPE.handR); root.add(hand); const s = i ? 1 : -1; return {s, rest: hd, shY: SHAPE.shoulderY, shX: sideAt(s, SHAPE.shoulderY) - s * 0.06, hand, tube: null}; }) : [];
+  const arms = hands ? SHAPE.hands.map((hd, i) => { const hand = new THREE.Mesh(SPHERE, LIMB_MAT); hand.scale.setScalar(SHAPE.handR); root.add(hand); const s = i ? 1 : -1; return {s, rest: hd, shY: SHAPE.shoulderY, shX: sideAt(s, SHAPE.shoulderY), hand, tube: null}; }) : [];
 
   // interaction
   const look = {x: 0, y: 0, tx: 0, ty: 0}; let down = null, strokeAmt = 0, happyUntil = 0, hopT = -1, squish = 0, squishV = 0, move = 'idle', waveT = 0, turn = 0;
@@ -196,7 +204,7 @@ function study(el){
   el.addEventListener('pointercancel', () => { down = null; });
   el.addEventListener('pointerleave', () => { if (!down){ look.tx = 0; look.ty = 0; } });
   const bar = el.querySelector('.moves');
-  for (const [m, label] of (hands ? [['idle', 'Idle'], ['walk', 'Walk'], ['wave', 'Wave'], ['turn', 'Turn']] : [['idle', 'Idle'], ['walk', 'Walk'], ['turn', 'Turn']])){
+  for (const [m, label] of (hands ? [['idle', 'Idle'], ['walk', 'Walk'], ['wave', 'Wave'], ['turn', 'Turn'], ['back', 'Back']] : [['idle', 'Idle'], ['walk', 'Walk'], ['turn', 'Turn'], ['back', 'Back']])){
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', m === 'idle');
     b.addEventListener('click', () => { move = m; waveT = 0; bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }); bar.appendChild(b);
   }
@@ -208,10 +216,10 @@ function study(el){
     if (!visible){ last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = (now - t0) / 1000, calmK = reduce ? 0.4 : 1;
     const happy = now < happyUntil || move === 'wave';
-    for (const h of face.happy) h.visible = happy;
-    const bl = (t % 4.3) < 0.13 ? 0.12 : 1; for (const m of face.calm){ m.visible = !happy; m.scale.y = 0.064 * bl; }
+    calmMouth.visible = !happy; happyMouth.visible = happy;
     look.x += (look.tx - look.x) * Math.min(1, dt * 3); look.y += (look.ty - look.y) * Math.min(1, dt * 3);
-    if (move === 'turn') turn += dt * 0.7; else turn += (Math.round(turn / (Math.PI * 2)) * Math.PI * 2 - turn) * Math.min(1, dt * 3);
+    if (move === 'turn') turn += dt * 0.7;
+    else { const goal = Math.round(turn / (Math.PI * 2)) * Math.PI * 2 + (move === 'back' ? Math.PI : 0); turn += (goal - turn) * Math.min(1, dt * 3); }
     root.rotation.y = turn + look.x * 0.4 + Math.sin(t * 0.35) * 0.06 * calmK; body.rotation.x = look.y * 0.1;
     const cyc = t % 10, k = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * k)) / 2;
     squishV += (-squish * 40 - squishV * 7) * dt; squish += squishV * dt;
@@ -221,20 +229,21 @@ function study(el){
     body.position.y = (walking ? Math.abs(Math.sin(ph)) * 0.06 : 0) + hop; body.rotation.z = walking ? Math.sin(ph) * 0.035 : 0;
     for (const L of legs){
       const p = ph + (L.s > 0 ? Math.PI : 0), lift = walking ? Math.max(0, Math.sin(p)) * 0.16 : 0, fz = walking ? Math.cos(p) * 0.1 : 0;
-      const hip = new THREE.Vector3(L.x, L.top * body.scale.y + body.position.y + 0.1, 0.02);
-      const foot = new THREE.Vector3(L.x + L.s * 0.03, groundY + 0.08 + lift + hop * 0.6, 0.08 + fz);
+      const hip = new THREE.Vector3(L.x, L.top * body.scale.y + body.position.y, 0.0);
+      const foot = new THREE.Vector3(L.x, groundY + 0.05 + lift + hop * 0.6, 0.02 + fz);
       tmp.subVectors(foot, hip); const len = tmp.length(); q.setFromUnitVectors(up, tmp.clone().normalize());
-      L.leg.position.copy(hip).add(foot).multiplyScalar(0.5); L.leg.quaternion.copy(q); L.leg.scale.set(0.085, len, 0.085);
-      L.foot.position.set(foot.x + L.s * 0.05, foot.y - 0.03, foot.z + 0.05); L.foot.scale.set(0.16, 0.09, 0.19);
+      L.leg.position.copy(hip).add(foot).multiplyScalar(0.5); L.leg.quaternion.copy(q); L.leg.scale.set(0.042, len, 0.042);
+      L.foot.position.set(foot.x + L.s * 0.06, foot.y - 0.02, foot.z + 0.03); L.foot.scale.set(0.11, 0.05, 0.09);
     }
     for (const A of arms){
       if (A.tube){ root.remove(A.tube); A.tube.geometry.dispose(); }
-      const sh = new THREE.Vector3(A.shX * body.scale.x, A.shY * body.scale.y + body.position.y, 0.12);
+      const sh = new THREE.Vector3(A.shX * body.scale.x + A.s * 0.01, A.shY * body.scale.y + body.position.y, 0.0);
       let hand;
       if (move === 'wave' && A.s > 0){ waveT += dt; hand = new THREE.Vector3(sh.x + 0.36 + Math.sin(waveT * 9) * 0.1, sh.y + 0.62, 0.3); }
       else { const swing = walking ? -Math.cos(ph + (A.s > 0 ? 0 : Math.PI)) * 0.16 : 0; hand = new THREE.Vector3(A.rest[0], A.rest[1] + body.position.y * 0.8 + breath * 0.03 * calmK, 0.16 + swing); }
       const mid = sh.clone().add(hand).multiplyScalar(0.5).add(new THREE.Vector3(A.s * 0.06, 0.07, 0));
-      A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, hand]), 18, 0.03, 8, false), LIMB_MAT); root.add(A.tube);
+      const end = hand.clone().sub(hand.clone().sub(mid).normalize().multiplyScalar(SHAPE.handR * 0.97));
+      A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, end]), 18, 0.03, 8, false), LIMB_MAT); root.add(A.tube);
       A.hand.position.copy(hand);
     }
     pool.material.opacity = 0.3 + breath * 0.1; haze.scale.setScalar(1.07 + breath * 0.04);

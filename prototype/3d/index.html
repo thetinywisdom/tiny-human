@@ -412,7 +412,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // palette (sRGB): void white → soft dusk clearing
 const COL = {voidBg: '#ffffff', skyTop: '#a9a6d6', skyMid: '#d9c6df', horizon: '#f5ddd2', fog: '#efe2dc',
-  grassBase: '#86ab7c', grassTip: '#d3e6b8', ground: '#a9c69a', groundLight: '#c2d9ac', trunk: '#8a7262',
+  grassBase: '#5f8d68', grassTip: '#d9edc2', ground: '#8fb486', groundLight: '#a9c99b', trunk: '#8a7262',
   leafA: '#8fb284', leafB: '#a5c493', leafC: '#7b9f74', pine: '#6f9874', rock: '#a7a19a', mail: '#c9786a', post: '#8a7262'};
 const world = {bloom: 0, bloomR: 0, bloomCenter: new THREE.Vector2(0, 0), skyMix: 0, wind: 0, t: 0};
 
@@ -439,29 +439,110 @@ const groundMat = new THREE.ShaderMaterial({
     ' void main(){ float d = distance(vW.xz, uC); float n = vnoise(vW.xz * 0.35) * 1.4 + vnoise(vW.xz * 1.3) * 0.5; float g = smoothstep(uR + 0.6, uR - 0.4, d + n - 0.9) * step(0.05, uR); vec3 grass = mix(base, light, vnoise(vW.xz * 0.18) * 0.8); vec3 rim = vec3(0.9, 0.96, 0.86); float edge = smoothstep(0.0, 0.8, g) * (1.0 - smoothstep(0.6, 1.0, g)); vec3 c = mix(vec3(1.0), grass, g) + rim * edge * 0.15; float f = smoothstep(fogN, fogF, vD); gl_FragColor = vec4(mix(c, fogC, f), 1.0); }'});
 const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 64), groundMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-// grass: thousands of blades that grow in with the bloom and sway in the breeze
+// grass: Dew blades (thin, drooping, some holding a glowing bead) with chubby Tuft clumps tucked low between them.
+// All of it grows in with the bloom and sways in the breeze, which rolls across the clearing in soft waves.
 const GRASS = (() => {
-  const blade = new THREE.BufferGeometry();
-  const pos = [-0.5, 0, 0, 0.5, 0, 0, -0.38, 0.38, 0, 0.38, 0.38, 0, -0.2, 0.74, 0, 0.2, 0.74, 0, 0, 1, 0];
-  blade.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  blade.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6]);
-  const N = innerWidth < 700 ? 4200 : 6500, R = 11.5;
-  const off = new Float32Array(N * 3), sc = new Float32Array(N * 2), ph = new Float32Array(N), tint = new Float32Array(N);
-  for (let i = 0; i < N; i++){
-    const r = Math.sqrt(Math.random()) * R, a = Math.random() * Math.PI * 2;
-    off[i * 3] = Math.cos(a) * r; off[i * 3 + 1] = Math.sin(a) * r; off[i * 3 + 2] = Math.random() * Math.PI;
-    sc[i * 2] = 0.15 + Math.random() * 0.2; sc[i * 2 + 1] = 0.06 + Math.random() * 0.04; ph[i] = Math.random() * 6.28; tint[i] = Math.random();
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // one blade: a ribbon swept along a bending centreline with a soft V cross-section; rings bunch up near the tip so it closes round
+  function blade({len = 1, S = 8, w0 = 0.07, k = 3, theta, twist = () => 0, fold = 0.25, yaw = 0}){
+    const pos = [], h = [], idx = [];
+    S = Math.round(S * 1.5) + 4;
+    const sAt = i => Math.sin(Math.min(1, i / S) * Math.PI / 2);
+    let cy = 0, cz = 0;
+    for (let i = 0; i <= S; i++){
+      const s = sAt(i), th = theta(s), tw = twist(s);
+      const w = w0 * (1 - 0.3 * s) * Math.sqrt(Math.max(0, 1 - Math.pow(s, k))) * (0.7 + 0.3 * Math.min(1, s * 5));
+      const B = [0, Math.sin(th), -Math.cos(th)];
+      const side = [Math.cos(tw), Math.sin(tw) * B[1], Math.sin(tw) * B[2]];
+      const nn = [-Math.sin(tw), Math.cos(tw) * B[1], Math.cos(tw) * B[2]];
+      for (const sg of [-1, 0, 1]){
+        const e = sg ? 1 : 0;
+        pos.push(sg * side[0] * w + e * nn[0] * fold * w, cy + sg * side[1] * w + e * nn[1] * fold * w, cz + sg * side[2] * w + e * nn[2] * fold * w);
+        h.push(s);
+      }
+      if (i < S){
+        const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5);
+        const s1 = sAt(i + 1), thm = theta((s + s1) / 2);
+        cy += Math.cos(thm) * len * (s1 - s); cz += Math.sin(thm) * len * (s1 - s);
+      }
+    }
+    const c = Math.cos(yaw), sn = Math.sin(yaw);
+    for (let i = 0; i < pos.length; i += 3){ const x = pos[i], z = pos[i + 2]; pos[i] = c * x + sn * z; pos[i + 2] = -sn * x + c * z; }
+    return {pos, h, idx, glow: h.map(() => 0), tip: [sn * cz, cy, c * cz]};
   }
-  const g = new THREE.InstancedBufferGeometry(); g.index = blade.index; g.setAttribute('position', blade.getAttribute('position'));
-  g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aSc', new THREE.InstancedBufferAttribute(sc, 2));
-  g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 1));
-  g.instanceCount = N;
+  function bead(center, r){
+    const g = new THREE.SphereGeometry(r, 7, 5), p = g.getAttribute('position'), pos = [], h = [], glow = [];
+    for (let i = 0; i < p.count; i++){ pos.push(p.getX(i) + center[0], p.getY(i) + center[1], p.getZ(i) + center[2]); h.push(1); glow.push(1); }
+    return {pos, h, idx: Array.from(g.index.array), glow};
+  }
+  function merge(parts){
+    const pos = [], h = [], idx = [], glow = [];
+    for (const p of parts){ const o = pos.length / 3; pos.push(...p.pos); h.push(...p.h); glow.push(...p.glow); idx.push(...p.idx.map(i => i + o)); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 1));
+    g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glow, 1)); g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  const dew = blade({S: 5, w0: 0.045, k: 3, theta: s => 0.1 + 1.35 * Math.pow(s, 2.2), twist: s => 0.3 * s, fold: 0.25});
+  const R_BEAD = 0.05;
+  const DEW_GEO = merge([dew]), BEAD_GEO = merge([bead([dew.tip[0], dew.tip[1] - R_BEAD * 0.75, dew.tip[2] + R_BEAD * 0.2], R_BEAD)]);
+  const TUFT_GEO = merge([
+    blade({len: 0.78, yaw: -0.85, S: 3, w0: 0.13, k: 4, theta: s => 0.45 + 0.35 * s * s, fold: 0.4}),
+    blade({len: 1.0, yaw: 0.1, S: 4, w0: 0.14, k: 4, theta: s => 0.16 + 0.3 * s * s, fold: 0.4}),
+    blade({len: 0.86, yaw: 1.05, S: 3, w0: 0.13, k: 4, theta: s => 0.42 + 0.4 * s * s, fold: 0.4})]);
+
+  // scatter: Dew everywhere, Tufts in the gaps between, lower than the Dew
+  const R = 11.5, small = innerWidth < 700;
+  const ND = small ? 5200 : 8000, NT = small ? 1800 : 2800;
+  const disc = () => { const r = Math.sqrt(Math.random()) * R, a = Math.random() * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  const dewList = [], tuftList = [];
+  for (let i = 0; i < ND; i++){ const [x, z] = disc(); dewList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.28 + 0.18 * Math.pow(Math.random(), 1.3), w: 1.0 + Math.random() * 0.35, ph: Math.random() * 6.28, t: Math.random()}); }
+  // a tuft goes where the nearest dew blade is a little way off, so they sit between blades rather than on top of them
+  const cell = 0.5, grid = new Map(), key = (x, z) => Math.floor(x / cell) + ',' + Math.floor(z / cell);
+  for (const b of dewList){ const k = key(b.x, b.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }
+  const gap = (x, z) => { let best = 9; const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get((cx + i) + ',' + (cz + j)) || []) best = Math.min(best, Math.hypot(b.x - x, b.z - z)); return best; };
+  for (let tries = 0; tuftList.length < NT && tries < NT * 8; tries++){
+    const [x, z] = disc(); if (gap(x, z) < 0.09) continue;
+    tuftList.push({x, z, r: Math.random() * Math.PI * 2, h: 0.17 + 0.12 * Math.pow(Math.random(), 1.2), w: 0.9 + Math.random() * 0.25, ph: Math.random() * 6.28, t: Math.random()});
+  }
+  const beadList = dewList.filter(b => b.t > 0.7);
+
+  function instanced(geo, list){
+    const g = new THREE.InstancedBufferGeometry(); g.index = geo.index;
+    for (const n of ['position', 'normal', 'aH', 'aGlow']) g.setAttribute(n, geo.getAttribute(n));
+    const N = list.length, off = new Float32Array(N * 3), sc = new Float32Array(N * 2), ph = new Float32Array(N), tint = new Float32Array(N);
+    list.forEach((b, i) => { off.set([b.x, b.z, b.r], i * 3); sc.set([b.h, b.w], i * 2); ph[i] = b.ph; tint[i] = b.t; });
+    g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 3)); g.setAttribute('aSc', new THREE.InstancedBufferAttribute(sc, 2));
+    g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); g.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 1));
+    g.instanceCount = N; return g;
+  }
   const mat = new THREE.ShaderMaterial({side: THREE.DoubleSide,
-    uniforms: {uT: {value: 0}, uC: {value: world.bloomCenter}, uR: {value: 0}, uWind: {value: 0}, base: {value: new THREE.Color(COL.grassBase)}, tip: {value: new THREE.Color(COL.grassTip)}, fogC: {value: new THREE.Color(COL.voidBg)}, fogN: {value: 22}, fogF: {value: 70}},
-    vertexShader: 'attribute vec3 aOff; attribute vec2 aSc; attribute float aPh; attribute float aTint; uniform float uT; uniform vec2 uC; uniform float uR; uniform float uWind; varying float vY; varying float vTint; varying float vD; ' + NOISE +
-      ' void main(){ vec3 p = position; float d = distance(aOff.xy, uC); float n = vnoise(aOff.xy * 0.35) * 1.4 + vnoise(aOff.xy * 1.3) * 0.5; float grow = clamp((uR - (d + n - 0.9)) / 1.4, 0.0, 1.0) * step(0.05, uR); p.x *= aSc.y * 2.0 * grow; p.y *= aSc.x * grow; float c = cos(aOff.z), s = sin(aOff.z); p.xz = mat2(c, -s, s, c) * p.xz; float gust = vnoise(aOff.xy * 0.08 + vec2(uT * 0.25, uT * 0.1)); float sway = sin(uT * 1.6 + aPh + aOff.x * 0.4) * 0.06 + (0.08 + gust * 0.22) * uWind; float b = position.y * position.y; p.x += sway * b * 1.6; p.z += sway * 0.45 * b; vec4 w = vec4(p.x + aOff.x, p.y, p.z + aOff.y, 1.0); vec4 mv = viewMatrix * w; vY = position.y; vTint = aTint; vD = -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 base; uniform vec3 tip; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying float vY; varying float vTint; varying float vD; void main(){ vec3 c = mix(base, tip, vY) * (0.9 + 0.18 * vTint); float f = smoothstep(fogN, fogF, vD); gl_FragColor = vec4(mix(c, fogC, f), 1.0); }'});
-  const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh);
+    uniforms: {uT: {value: 0}, uC: {value: world.bloomCenter}, uR: {value: 0}, uWind: {value: 0},
+      uBase: {value: new THREE.Color(COL.grassBase)}, uTip: {value: new THREE.Color(COL.grassTip)}, uWarm: {value: new THREE.Color('#e8e2a2')},
+      uMist: {value: new THREE.Color('#f3e4f6')}, uSheen: {value: new THREE.Color('#fff4e2')}, uDew: {value: new THREE.Color('#fffbf2')},
+      uSun: {value: new THREE.Vector3(-0.45, 0.75, 0.5).normalize()}, fogC: {value: new THREE.Color(COL.voidBg)}, fogN: {value: 22}, fogF: {value: 70}},
+    vertexShader: 'attribute float aH; attribute float aGlow; attribute vec3 aOff; attribute vec2 aSc; attribute float aPh; attribute float aTint;' +
+      ' uniform float uT; uniform vec2 uC; uniform float uR; uniform float uWind; varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW; ' + NOISE +
+      ' void main(){ vec3 p = position; vec3 n = normal;' +
+      ' float d = distance(aOff.xy, uC); float nz = vnoise(aOff.xy * 0.35) * 1.4 + vnoise(aOff.xy * 1.3) * 0.5; float grow = clamp((uR - (d + nz - 0.9)) / 1.4, 0.0, 1.0) * step(0.05, uR);' +
+      ' p *= aSc.x * grow; p.x *= aSc.y; float c = cos(aOff.z), s = sin(aOff.z); p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;' +
+      ' vec2 W = normalize(vec2(1.0, 0.35)); float g = smoothstep(0.35, 0.95, vnoise(aOff.xy * 0.45 - W * uT * (0.5 + 0.5 * uWind)));' +
+      ' float sway = (0.06 + 0.42 * g) * uWind + sin(uT * 1.9 + aPh + dot(aOff.xy, W) * 1.3) * 0.045 * (0.35 + uWind);' +
+      ' float b = aH * aH * sway * grow; p.xz += W * b * aSc.x; p.y -= 0.5 * b * b * aSc.x;' +
+      ' vec4 w = vec4(p.x + aOff.x, p.y, p.z + aOff.y, 1.0); vN = n; vW = w.xyz; vH = aH; vGlow = aGlow; vTint = aTint; vGust = g * uWind;' +
+      ' gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform vec3 uBase; uniform vec3 uTip; uniform vec3 uWarm; uniform vec3 uMist; uniform vec3 uSheen; uniform vec3 uDew; uniform vec3 uSun; uniform vec3 fogC; uniform float fogN; uniform float fogF;' +
+      ' varying float vH; varying float vGlow; varying float vTint; varying float vGust; varying vec3 vN; varying vec3 vW;' +
+      ' void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);' +
+      ' float wrap = clamp(dot(n, uSun) * 0.5 + 0.5, 0.0, 1.0); vec3 col = mix(uBase, uTip, smoothstep(0.0, 1.0, vH)); col = mix(col, uWarm, vTint * 0.22) * (0.92 + 0.14 * vTint);' +
+      ' float ao = mix(0.6, 1.0, smoothstep(0.0, 0.5, vH)); vec3 lit = col * (0.62 + 0.5 * wrap) * ao; float rim = pow(1.0 - abs(dot(n, v)), 3.0);' +
+      ' lit += uMist * rim * 0.22 * vH; lit += uSheen * vGust * vH * vH * 0.16;' +
+      ' vec3 dew = uDew * (0.72 + 0.3 * wrap) + uMist * rim * 0.5 + uTip * (1.0 - rim) * 0.08; lit = mix(lit, dew, vGlow);' +
+      ' float f = smoothstep(fogN, fogF, length(vW - cameraPosition)); gl_FragColor = vec4(mix(lit, fogC, f), 1.0); }'});
+  for (const [geo, list] of [[DEW_GEO, dewList], [TUFT_GEO, tuftList], [BEAD_GEO, beadList]]){
+    const m = new THREE.Mesh(instanced(geo, list), mat); m.frustumCulled = false; scene.add(m);
+  }
   return mat;
 })();
 
@@ -587,13 +668,14 @@ function makeCharacter(opts = {}){
   const sh = blobShadow(2.6, 1.8, 0.45); root.add(sh);
   const ch = {root, rig, body, haze, legs, arms, calm, happy, oh, sh,
     x: 0, z: 0, yaw: 0, yawTarget: 0, faceYou: true, stillT: 0, moving: false, dist: 0, path: null, speed: 2.2,
-    w: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0},
-    target: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0},
-    hopT: -1, mouth: 'calm', happyUntil: 0, handItem: null, headItem: null, alpha: 1, name: opts.name || '', t0: performance.now() - Math.random() * 5000, visible: true};
+    w: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0, carry: 0, peek: 0},
+    target: {squat: 0, grab: 0, sit: 0, look: 0, cheer: 0, wave: 0, reachR: 0, reachL: 0, hold: 0, put: 0, sheep: 0, carry: 0, peek: 0},
+    hopT: -1, hopAmp: 0.45, hopDur: 0.55, turnK: 7, mouth: 'calm', happyUntil: 0, handItem: null, headItem: null, alpha: 1, name: opts.name || '', t0: performance.now() - Math.random() * 5000, visible: true};
   return ch;
 }
 function setPose(ch, p){ for (const k of Object.keys(ch.target)) ch.target[k] = p[k] || 0; }
-function hop(ch){ ch.hopT = 0; }
+// hop; small positive amp = anticipation lift, negative = a settle dip
+function hop(ch, amp = 0.45, dur = 0.55){ ch.hopT = 0; ch.hopAmp = amp; ch.hopDur = dur; }
 function walkTo(ch, x, z, speed){ return new Promise(r => { ch.path = {x, z, speed: speed || ch.speed, r}; }); }
 function stopWalk(ch){ if (ch.path){ const r = ch.path.r; ch.path = null; r(); } }
 const yawTo = (ch, x, z) => Math.atan2(x - ch.x, z - ch.z);
@@ -618,7 +700,7 @@ function updateCharacter(ch, dt, now, cameraPos){
   // turning: toward where it walks; after a moment of stillness, back toward you
   if (ch.moving){ ch.stillT = 0; }
   else { ch.stillT += dt; if (ch.faceYou && ch.stillT > 0.6) ch.yawTarget = Math.atan2(cameraPos.x - ch.x, cameraPos.z - ch.z); }
-  ch.yaw += angDiff(ch.yaw, ch.yawTarget) * Math.min(1, dt * 7);
+  ch.yaw += angDiff(ch.yaw, ch.yawTarget) * Math.min(1, dt * ch.turnK);
   ch.root.position.set(ch.x, 0, ch.z); ch.rig.rotation.y = ch.yaw;
   // pose weights ease toward their targets
   for (const k of Object.keys(ch.w)) ch.w[k] += (ch.target[k] - ch.w[k]) * Math.min(1, dt * 6);
@@ -626,11 +708,11 @@ function updateCharacter(ch, dt, now, cameraPos){
   // breathing: 4 s in, 6 s out
   const cyc = t % 10, kk = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * kk)) / 2, amp = 0.04 * calmK;
   // hop
-  let hopY = 0; if (ch.hopT >= 0){ ch.hopT += dt; const k = ch.hopT / 0.55; if (k >= 1) ch.hopT = -1; else hopY = Math.sin(k * Math.PI) * 0.45; }
+  let hopY = 0; if (ch.hopT >= 0){ ch.hopT += dt; const k = ch.hopT / ch.hopDur; if (k >= 1) ch.hopT = -1; else hopY = Math.sin(k * Math.PI) * ch.hopAmp; }
   const STRIDE = 0.8, walkPh = ch.dist / STRIDE * Math.PI * 2, wk = ch.walkW;
-  const drop = W.squat * 0.2 + W.grab * 0.3 + W.sit * 0.5;
+  const drop = W.squat * 0.2 + W.grab * 0.3 + W.sit * 0.5 + W.peek * 0.04 + W.carry * 0.03;
   ch.body.position.y = -drop + hopY + (Math.abs(Math.cos(walkPh)) - 0.5) * 0.07 * wk + W.cheer * Math.abs(Math.sin(t * 7)) * 0.05;
-  ch.body.rotation.x = W.squat * 0.07 + W.grab * 0.14 - W.look * 0.24;
+  ch.body.rotation.x = W.squat * 0.07 + W.grab * 0.16 + W.peek * 0.15 + W.carry * 0.05 - W.look * 0.24;
   ch.body.rotation.z = Math.sin(walkPh) * 0.06 * wk + W.sheep * 0.09; ch.body.rotation.y = Math.sin(walkPh) * 0.05 * wk;
   ch.body.scale.set(1 - amp * 0.5 * breath, 1 + amp * breath, 1 - amp * 0.5 * breath);
   ch.haze.scale.setScalar(1.07 + breath * 0.04);
@@ -662,15 +744,19 @@ function updateCharacter(ch, dt, now, cameraPos){
     const mixTo = (v, w) => { if (w > 0.001) h.lerp(v, w); };
     mixTo(new THREE.Vector3(A.s * 1.25, SHAPE.groundY + 0.2, 0.15), W.sit);
     mixTo(new THREE.Vector3(A.s * 0.95, 0.85 + Math.abs(Math.sin(t * 7)) * 0.08, 0.25), W.cheer);
+    // looking down at something: hands drift a little forward; carrying: both hands together in front, low
+    mixTo(new THREE.Vector3(A.s * 1.25, -0.6, 0.45), W.peek * 0.6);
+    mixTo(new THREE.Vector3(A.s * 0.42, -0.42 + bodyY, 0.95), W.carry);
     if (right){
       mixTo(new THREE.Vector3(1.0 + Math.sin(t * 9) * 0.12, 0.75, 0.3), W.wave);
       mixTo(new THREE.Vector3(0.45, -0.1, 0.55), W.squat * 0.4);
-      mixTo(new THREE.Vector3(0.3, SHAPE.groundY + 0.2, 0.7), W.grab);
+      mixTo(new THREE.Vector3(0.1, SHAPE.groundY + 0.2, 0.88), W.grab);
       mixTo(new THREE.Vector3(0.95, 0.0, 0.55), W.hold);
       mixTo(new THREE.Vector3(TOP.x + 0.3, TOP.y + 0.12 + bodyY, 0.15), W.put);
       mixTo(new THREE.Vector3(0.55, -0.15, 1.0), W.reachR);
     } else {
       mixTo(new THREE.Vector3(-0.3, SHAPE.groundY + 0.25, 0.6), W.squat * 0.3);
+      mixTo(new THREE.Vector3(-0.26, SHAPE.groundY + 0.24, 0.82), W.grab);
       mixTo(new THREE.Vector3(-0.55, -0.15, 1.0), W.reachL);
       mixTo(new THREE.Vector3(-0.25, TOP.y - 0.05 + bodyY, 0.45), W.sheep); // a hand to the head, a little shy
     }
@@ -719,10 +805,10 @@ let runId = 0;
 function guard(id){ if (id !== runId) throw new Error('cancelled'); }
 
 // ================= characters & props =================
-const WORLD_BODY = mist('#fbeef4', '#ffd2dc', 0.86, 0.97), WORLD_HAZE = mist('#ffe6ee', '#e3d6ff', 0, 0.22, true);
+const WORLD_BODY = mist('#fbeef4', '#ffd2dc', 0.95, 0.99), WORLD_HAZE = mist('#ffe6ee', '#e3d6ff', 0, 0.22, true);
 const player = makeCharacter({name: '', bodyMat: WORLD_BODY, hazeMat: WORLD_HAZE});
 player.voice = 520;
-const PEACH_BODY = mist('#fff0e6', '#ffc9b0', 0.86, 0.97), PEACH_HAZE = mist('#ffeadf', '#ffd6c6', 0, 0.26, true), PEACH_HAND = mist('#ffe9dd', '#ffd2bf', 0.8, 0.98);
+const PEACH_BODY = mist('#fff0e6', '#ffc9b0', 0.95, 0.99), PEACH_HAZE = mist('#ffeadf', '#ffd6c6', 0, 0.26, true), PEACH_HAND = mist('#ffe9dd', '#ffd2bf', 0.8, 0.98);
 const courier = makeCharacter({name: 'Delivery Guy', bodyMat: PEACH_BODY, hazeMat: PEACH_HAZE, handMat: PEACH_HAND, mouth: '#8a4a3a', cap: true});
 courier.voice = 330; courier.speed = 1.9; courier.visible = false;
 const pebble = makePebble(), envelope = makeEnvelope(), mailbox = makeMailbox();
@@ -815,7 +901,7 @@ function updateControl(dt){
 // ================= the onboarding (Beats 1–8) =================
 function reset(){
   runId++;
-  for (const ch of [player, courier]){ ch.path = null; setPose(ch, {}); for (const k of Object.keys(ch.w)) ch.w[k] = 0; giveHand(ch, null); giveHead(ch, null); ch.faceYou = true; ch.mouth = 'calm'; ch.happyUntil = 0; }
+  for (const ch of [player, courier]){ ch.path = null; setPose(ch, {}); for (const k of Object.keys(ch.w)) ch.w[k] = 0; giveHand(ch, null); giveHead(ch, null); ch.faceYou = true; ch.mouth = 'calm'; ch.happyUntil = 0; ch.turnK = 7; ch.hopT = -1; }
   player.x = 0; player.z = 0; player.yaw = 0; player.yawTarget = 0; courier.visible = false;
   world.bloom = 0; world.bloomR = 0; world.skyMix = 0;
   for (const tr of trees){ tr.t = -1; tr.g.scale.setScalar(0.001); }
@@ -830,15 +916,41 @@ function reset(){
 }
 function tween(ms, fn){ return new Promise(r => { const t0 = performance.now(); const step = () => { const k = Math.min(1, (performance.now() - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(step); else r(); }; step(); }); }
 function headWorld(ch){ const v = new THREE.Vector3(TOP.x, LIFT + TOP.y + ch.body.position.y + 0.15, 0); v.applyAxisAngle(UP, ch.yaw); v.x += ch.x; v.z += ch.z; return v; }
+// Where to stand to pick something up: on the camera's side of it and round to its right,
+// so the cloud turns its back three-quarters to you with its right (picking-up) hand on your side and the thing in view.
+function standSpot(ch, p, dist = 0.95){
+  let dx = p.x - camera.position.x, dz = p.z - camera.position.z; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
+  const side = 1, a = -side * 0.95, c = Math.cos(a), sn = Math.sin(a);
+  const ux = dx * c - dz * sn, uz = dx * sn + dz * c;
+  return {x: p.x - ux * dist, z: p.z - uz * dist, nx: -dz * side, nz: dx * side};
+}
+async function approach(ch, p, G, speed = 1.8){
+  const s = standSpot(ch, p);
+  if (Math.hypot(ch.x - s.x, ch.z - s.z) < 0.12) return;
+  // don't walk through it: if the straight line passes too close, go round the side first
+  const ax = s.x - ch.x, az = s.z - ch.z, L2 = ax * ax + az * az, k = clamp(((p.x - ch.x) * ax + (p.z - ch.z) * az) / L2, 0, 1);
+  if (Math.hypot(ch.x + ax * k - p.x, ch.z + az * k - p.z) < 0.7) { await walkTo(ch, p.x + s.nx * 1.3, p.z + s.nz * 1.3, speed); G(); }
+  await walkTo(ch, s.x, s.z, speed); G();
+}
+const turnToYou = ch => faceAngle(ch, yawTo(ch, camera.position.x, camera.position.z)).then(() => { ch.faceYou = true; });
+// Pickup, after the pixel art (exports/pebble-pickup): facing you → turn away → look down at it → small lift →
+// squat → deep squat, arms forward → grab → rise holding it in front → settle, still facing away → turn back → hold it up
 async function pickUp(ch, thing, G, holdMesh){
-  const p = thing.g.position, a = Math.atan2(p.x - ch.x, p.z - ch.z);
-  await walkTo(ch, p.x - Math.sin(a) * 0.85, p.z - Math.cos(a) * 0.85, 1.8); G();
-  await facePoint(ch, p.x, p.z); G();
-  setPose(ch, {grab: 1}); await wait(520); G();
-  if (holdMesh !== thing.g) thing.g.visible = false;
-  giveHand(ch, holdMesh);
-  setPose(ch, {hold: 1}); await wait(350); G();
-  faceCamera(ch); await wait(650); G();
+  const p = thing.g.position;
+  await approach(ch, p, G);
+  if (Math.abs(angDiff(ch.yaw, yawTo(ch, camera.position.x, camera.position.z))) > 0.3){ ch.turnK = 10; await turnToYou(ch); G(); }
+  await wait(300); G();                                          // 01 standing over it, facing you
+  ch.turnK = 14; await facePoint(ch, p.x, p.z); G();             // 02–04 quick turn away
+  setPose(ch, {peek: 1}); await wait(450); G();                  // 05 back to you, looking down at it
+  hop(ch, 0.05, 0.2); await wait(180); G();                      // anticipation: a tiny lift
+  setPose(ch, {squat: 1}); await wait(195); G();                 // 06 squat
+  setPose(ch, {grab: 1}); await wait(300); G();                  // 07 deep squat, arms forward
+  if (holdMesh !== thing.g) thing.g.visible = false;             // 08 grab: it leaves the ground
+  giveHand(ch, holdMesh); await wait(450); G();
+  setPose(ch, {carry: 1}); await wait(360); G();                 // 09 rise, holding it in front
+  hop(ch, -0.05, 0.3); await wait(445); G();                     // 10 settle, still facing away
+  setPose(ch, {hold: 1}); await turnToYou(ch); G();              // 11–13 turn back, raising it
+  ch.turnK = 7; await wait(250); G();                            // 14 facing you, holding it up
 }
 async function run(){
   reset(); const id = runId, G = () => guard(id);
@@ -863,12 +975,11 @@ async function run(){
 
     // Beat 2: the first pebble
     setBeat(2, 'The First Pebble');
-    { const p = pebble.g.position, a = Math.atan2(p.x - player.x, p.z - player.z);
-      await walkTo(player, p.x - Math.sin(a) * 0.85, p.z - Math.cos(a) * 0.85, 1.6); G();
-      await facePoint(player, p.x, p.z); G(); }
-    setPose(player, {squat: 1}); player.mouth = 'oh'; await wait(900); G();
-    setPose(player, {}); player.mouth = 'calm'; await wait(300); G();
-    faceCamera(player); await wait(500); G();
+    await approach(player, pebble.g.position, G, 1.6);
+    player.turnK = 12; await facePoint(player, pebble.g.position.x, pebble.g.position.z); G();
+    setPose(player, {peek: 1}); player.mouth = 'oh'; await wait(1000); G();   // back to you, peering down at it
+    setPose(player, {}); player.mouth = 'calm'; await wait(250); G();
+    await turnToYou(player); G(); player.turnK = 7; await wait(300); G();
     await say('Hmm? A pebble… that reminds me of something.'); G();
     const a = await ask('How about you?', {placeholder: "one tiny thing that's weighing on you…", alt: "I don't know yet"}); G();
     const kind = a.alt ? 'unsure' : classifyReply(a.text);
@@ -878,7 +989,8 @@ async function run(){
     pebbleGlint.visible = false; pebbleShadow.visible = false;
     await pickUp(player, pebble, G, pebble.g);
     await say({unsure: "A mystery pebble, then. I'll hold on to it for us.", light: "I'll keep this one anyway. Just a pebble, for now.", real: "I'll hold on to it for us, for now."}[kind]); G();
-    setPose(player, {put: 1}); await wait(650); G();
+    setPose(player, {hold: 0.5, put: 0.5}); await wait(300); G();
+    setPose(player, {put: 1}); await wait(440); G();
     giveHand(player, null); giveHead(player, pebble.g); setPose(player, {}); await wait(400); G();
     await say('One pebble at a time.'); G();
 
@@ -895,7 +1007,9 @@ async function run(){
     setBeat(4, 'The Envelope');
     await facePoint(player, envelope.g.position.x, envelope.g.position.z); G();
     player.mouth = 'oh'; await say('Oh!'); G(); player.mouth = 'calm';
-    { const p = envelope.g.position, a2 = Math.atan2(p.x - player.x, p.z - player.z); await walkTo(player, p.x - Math.sin(a2) * 0.95, p.z - Math.cos(a2) * 0.95, 3.4); G(); await facePoint(player, p.x, p.z); G(); }
+    await approach(player, envelope.g.position, G, 3.4);
+    player.turnK = 12; await facePoint(player, envelope.g.position.x, envelope.g.position.z); G();
+    setPose(player, {peek: 1}); await wait(700); G(); setPose(player, {}); await turnToYou(player); G(); player.turnK = 7;
     hint('Tap the envelope');
     await tapOn(envelope.g); G(); hideHint();
     envGlint.visible = false;

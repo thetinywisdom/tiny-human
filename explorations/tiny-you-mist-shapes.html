@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<title>Tiny You Mist Shapes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: intro, then two rows (hands & legs / legs only) of three shape studies. Dusk stages; quiet page around them. */
+:root{
+  --bg:#eef0f4;
+  --surface:#f8f9fb;
+  --line:#d8dce4;
+  --fg:#1f2330;
+  --muted:#5e6577;
+  --accent:#6a5fa6;
+  --font-head:'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-text:'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#11131b;--surface:#181b25;--line:#2a2f3d;--fg:#e8eaf2;--muted:#9da3b6;--accent:#b6abef;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11131b;--surface:#181b25;--line:#2a2f3d;--fg:#e8eaf2;--muted:#9da3b6;--accent:#b6abef;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--font-text)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:30px}
+header{display:grid;gap:8px;max-width:70ch}
+.eyebrow{font:500 12px/1 var(--font-text);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(30px,5vw,44px)/1.1 var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 22px/1.2 var(--font-head);margin:0}
+.lede{color:var(--muted);margin:0;font-size:16px}
+section{display:grid;gap:14px}
+.row-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.row-head p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.study{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0;display:grid}
+.stage{position:relative;height:340px;background:linear-gradient(180deg,#1c2246 0%,#3c4378 44%,#9a7fa8 78%,#e8a99f 100%);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%}
+.moves{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.moves button{font:500 12px/1 var(--font-text);padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#f6eef4;cursor:pointer;backdrop-filter:blur(6px)}
+.moves button[aria-pressed="true"]{background:rgba(255,255,255,.88);color:#2b2f55;border-color:transparent}
+.moves button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.label{padding:12px 16px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.label b{font:700 16px/1.2 var(--font-head)}
+.label span{color:var(--muted);font-size:13px;text-align:right}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:980px){.notes{grid-template-columns:1fr}}
+.note{border-top:2px solid var(--line);padding-top:10px;display:grid;gap:4px}
+.note b{font:700 16px/1.2 var(--font-head)}
+.note p{margin:0;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;max-width:72ch}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The Tiny Wisdom · Evening Mist</div>
+    <h1>Tiny You: three shapes, two builds</h1>
+    <p class="lede">Same glowing mist, slow breathing (4 seconds in, 6 out). Each shape is a few round puffs placed on purpose instead of a random lumpy cloud. Stroke one to groom it, tap it to hop, or try Walk and Wave.</p>
+  </header>
+
+  <section>
+    <div class="row-head"><h2>Hands &amp; legs</h2><p>Mitten hands on thin arms, like the pixel version.</p></div>
+    <div class="grid">
+      <article class="study"><div class="stage" data-shape="classic" data-limbs="full" aria-label="Classic cloud with hands and legs"><div class="moves"></div></div><div class="label"><b>Classic</b><span>three bumps, flat base</span></div></article>
+      <article class="study"><div class="stage" data-shape="mochi" data-limbs="full" aria-label="Mochi cloud with hands and legs"><div class="moves"></div></div><div class="label"><b>Mochi</b><span>soft bean, two little ears</span></div></article>
+      <article class="study"><div class="stage" data-shape="tall" data-limbs="full" aria-label="Tall cloud with hands and legs"><div class="moves"></div></div><div class="label"><b>Tall</b><span>one bump on top, stands upright</span></div></article>
+    </div>
+  </section>
+
+  <section>
+    <div class="row-head"><h2>Legs only</h2><p>Simpler silhouette. It can still walk, sit and visit.</p></div>
+    <div class="grid">
+      <article class="study"><div class="stage" data-shape="classic" data-limbs="legs" aria-label="Classic cloud with legs only"><div class="moves"></div></div><div class="label"><b>Classic</b><span>three bumps, flat base</span></div></article>
+      <article class="study"><div class="stage" data-shape="mochi" data-limbs="legs" aria-label="Mochi cloud with legs only"><div class="moves"></div></div><div class="label"><b>Mochi</b><span>soft bean, two little ears</span></div></article>
+      <article class="study"><div class="stage" data-shape="tall" data-limbs="legs" aria-label="Tall cloud with legs only"><div class="moves"></div></div><div class="label"><b>Tall</b><span>one bump on top, stands upright</span></div></article>
+    </div>
+  </section>
+
+  <section>
+    <div class="row-head"><h2>The thinking behind each shape</h2></div>
+    <div class="notes">
+      <div class="note"><b>Classic</b><p>The cloud everyone already recognises: a big middle bump between two smaller ones. Reads as a cloud first, a character second. Very calm, slightly icon-like.</p></div>
+      <div class="note"><b>Mochi</b><p>A soft rounded bean with two small bumps like ears. Reads as a creature first, a cloud second. The most huggable; the face has the most room.</p></div>
+      <div class="note"><b>Tall</b><p>Taller than wide, with one bump on top. Stands like a little person, so arms and legs look natural on it. Least cloud-like of the three.</p></div>
+    </div>
+  </section>
+
+  <footer>Motion and shape studies, not final art. Hands are mittens on thin arms, matching the pixel character; legs are short with soft rounded feet.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- shapes: a few puffs [x, y, z, r], blended with a soft union (k), squashed front-to-back ----------
+const SHAPES = {
+  classic: {puffs: [[0, 0.18, 0, 0.92], [-0.86, -0.12, 0, 0.68], [0.86, -0.12, 0, 0.68], [0, -0.28, 0, 0.88]], k: 0.17, floor: -0.62, depth: 0.78, scale: [1.05, 0.95]},
+  mochi:   {puffs: [[-0.5, -0.05, 0, 0.82], [0.5, -0.05, 0, 0.82], [0, -0.02, 0, 0.88], [-0.42, 0.66, 0, 0.4], [0.42, 0.66, 0, 0.4]], k: 0.16, floor: -0.62, depth: 0.85, scale: [1, 0.95]},
+  tall:    {puffs: [[0, 0, 0, 0.86], [0, 0.72, 0, 0.56], [-0.6, -0.18, 0, 0.56], [0.6, -0.18, 0, 0.56]], k: 0.18, floor: -0.66, depth: 0.85, scale: [0.95, 1.02]},
+};
+function makeSurface(shape){
+  const {puffs, k, floor, depth, scale} = shape;
+  const radiusAt = d => {
+    let s = 0;
+    for (const [x, y, z, r] of puffs){
+      const b = d.x * x + d.y * y + d.z * z, c = x * x + y * y + z * z - r * r, disc = b * b - c;
+      if (disc < 0) continue; const t = b + Math.sqrt(disc); if (t > 0) s += Math.exp(t / k);
+    }
+    return k * Math.log(s);
+  };
+  return d => {
+    const p = d.clone().normalize(); p.multiplyScalar(radiusAt(p));
+    if (p.y < floor) p.y = floor + (p.y - floor) * 0.25; // soft flat bottom
+    p.x *= scale[0]; p.y *= scale[1]; p.z *= depth;
+    return p;
+  };
+}
+function bodyGeometry(surface){
+  const geo = new THREE.SphereGeometry(1, 128, 96), pos = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); const p = surface(v); pos.setXYZ(i, p.x, p.y, p.z); }
+  geo.computeVertexNormals(); return geo;
+}
+function onSkin(obj, surface, dir, lift = 0.012){
+  const d = new THREE.Vector3(...dir).normalize(), p = surface(d), n = p.clone().normalize();
+  obj.position.copy(p).addScaledVector(n, lift);
+  obj.lookAt(obj.position.clone().add(new THREE.Vector3(n.x * .35, n.y * .35, 1).normalize()));
+  return obj;
+}
+
+// ---------- mist material ----------
+function mist(inner, rim, a0, a1, halo = false){
+  return new THREE.ShaderMaterial({transparent: true, depthWrite: false,
+    uniforms: {inner: {value: new THREE.Color(inner)}, rim: {value: new THREE.Color(rim)}, a0: {value: a0}, a1: {value: a1}, halo: {value: halo ? 1 : 0}},
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 inner; uniform vec3 rim; uniform float a0; uniform float a1; uniform float halo; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 1.8); vec3 col = mix(inner, rim, f) + vec3(0.07,0.06,0.08) * clamp(vN.y,0.0,1.0) - vec3(0.05,0.05,0.02) * clamp(-vN.y,0.0,1.0); float a = mix(a0, a1, f); if (halo > 0.5) { float e = 1.0 - max(dot(vN, vV), 0.0); a = a1 * smoothstep(0.0, 0.45, e) * (1.0 - smoothstep(0.55, 1.0, e)); } gl_FragColor = vec4(col, a); }'});
+}
+const BODY_MAT = () => mist('#fbeef4', '#ffd2dc', 0.62, 0.95);
+const LIMB_MAT = () => mist('#efe2f3', '#ffd9e2', 0.8, 0.98);
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
+
+// ---------- one study ----------
+function study(el){
+  const shape = SHAPES[el.dataset.shape], hands = el.dataset.limbs === 'full', surface = makeSurface(shape);
+  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  el.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(0, 0.5, 9.4); camera.lookAt(0, -0.25, 0);
+  const root = new THREE.Group(); scene.add(root);
+  const body = new THREE.Group(); root.add(body);
+  const geo = bodyGeometry(surface);
+  body.add(new THREE.Mesh(geo, BODY_MAT()));
+  const haze = new THREE.Mesh(geo, mist('#ffe6ee', '#e3d6ff', 0, 0.26, true)); haze.scale.setScalar(1.09); body.add(haze);
+  // bottom of the body at the legs
+  const bottomY = surface(new THREE.Vector3(0, -1, 0.15)).y;
+  const groundY = bottomY - 0.38;
+
+  // face
+  const eyeMat = new THREE.MeshBasicMaterial({color: '#4a4580'});
+  const mouthMat = new THREE.MeshBasicMaterial({color: '#6c5f9a', transparent: true, opacity: .75});
+  const face = {calm: [], happy: []};
+  const eyeY = el.dataset.shape === 'tall' ? 0.12 : 0.02;
+  for (const side of [-1, 1]){
+    const calm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), eyeMat); calm.scale.set(0.05, 0.068, 0.022);
+    const h1 = new THREE.Group(); h1.add(calm); onSkin(h1, surface, [side * 0.28, eyeY, 1]); body.add(h1); face.calm.push(calm);
+    const happy = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.013, 8, 24, Math.PI), eyeMat);
+    const h2 = new THREE.Group(); h2.add(happy); onSkin(h2, surface, [side * 0.28, eyeY, 1]); body.add(h2); face.happy.push(h2);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.011, 8, 24, Math.PI * .7), mouthMat); mouth.rotation.z = Math.PI * 1.15;
+  const mh = new THREE.Group(); mh.add(mouth); onSkin(mh, surface, [0, eyeY - 0.18, 1]); body.add(mh);
+
+  // legs: short tapered columns with soft rounded feet
+  const LM = LIMB_MAT(), legGeo = new THREE.CylinderGeometry(1, 0.85, 1, 18, 1, true), footGeo = new THREE.SphereGeometry(1, 24, 16);
+  const legs = [-1, 1].map(s => { const leg = new THREE.Mesh(legGeo, LM), foot = new THREE.Mesh(footGeo, LM); root.add(leg, foot); return {s, leg, foot}; });
+  // arms: a thin curved tube to a round mitten
+  const handGeo = new THREE.SphereGeometry(1, 24, 16);
+  const arms = hands ? [-1, 1].map(s => { const hand = new THREE.Mesh(handGeo, LM); hand.scale.setScalar(0.13); root.add(hand); return {s, hand, tube: null}; }) : [];
+  // soft light pool on the ground
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(glowTex), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending}));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = groundY - 0.02; scene.add(pool);
+
+  // sparkles when groomed
+  const sparks = [], sparkGeo = new THREE.SphereGeometry(0.03, 8, 6);
+  const spark = () => { const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true})); const a = Math.random() * Math.PI * 2; m.position.set(Math.cos(a) * 1.1, 0.1 + Math.random() * 0.6, 0.5); m.userData = {t: 0, vy: 0.5 + Math.random() * 0.4, vx: (Math.random() - .5) * 0.3}; scene.add(m); sparks.push(m); };
+
+  // interaction
+  const look = {x: 0, y: 0, tx: 0, ty: 0};
+  let down = null, strokeAmt = 0, happyUntil = 0, hopT = -1, squish = 0, squishV = 0, move = 'idle', waveT = 0;
+  const rel = e => { const r = el.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * 2 - 1, y: (e.clientY - r.top) / r.height * 2 - 1}; };
+  el.addEventListener('pointermove', e => { const p = rel(e); look.tx = p.x; look.ty = p.y;
+    if (down){ const d = Math.hypot(e.clientX - down.x, e.clientY - down.y); down.x = e.clientX; down.y = e.clientY; down.dist += d; strokeAmt += d; if (strokeAmt > 60){ strokeAmt = 0; happyUntil = performance.now() + 1400; squishV += 0.6; spark(); } } });
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; down = {x: e.clientX, y: e.clientY, dist: 0, t: performance.now()}; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  el.addEventListener('pointerup', () => { if (down && down.dist < 8 && performance.now() - down.t < 400){ hopT = 0; happyUntil = performance.now() + 1100; } down = null; });
+  el.addEventListener('pointercancel', () => { down = null; });
+  el.addEventListener('pointerleave', () => { if (!down){ look.tx = 0; look.ty = 0; } });
+  const bar = el.querySelector('.moves');
+  const opts = hands ? [['idle', 'Idle'], ['walk', 'Walk'], ['wave', 'Wave']] : [['idle', 'Idle'], ['walk', 'Walk']];
+  for (const [m, label] of opts){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', m === 'idle');
+    b.addEventListener('click', () => { move = m; waveT = 0; bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+    bar.appendChild(b);
+  }
+
+  function resize(){ const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(el); resize();
+  let visible = true; new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(el);
+
+  const up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), q = new THREE.Quaternion();
+  const t0 = performance.now() - Math.random() * 4000; let last = performance.now();
+  return function tick(now){
+    if (!visible){ last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000, calmK = reduce ? 0.4 : 1;
+    // face
+    const happy = now < happyUntil || move === 'wave';
+    for (const h of face.happy) h.visible = happy;
+    const bl = (t % 4.3) < 0.13 ? 0.12 : 1;
+    for (const m of face.calm){ m.visible = !happy; m.scale.y = 0.068 * bl; }
+    // look
+    look.x += (look.tx - look.x) * Math.min(1, dt * 3); look.y += (look.ty - look.y) * Math.min(1, dt * 3);
+    root.rotation.y = look.x * 0.4 + Math.sin(t * 0.35) * 0.05 * calmK;
+    body.rotation.x = look.y * 0.12;
+    // breathing 4 in / 6 out
+    const cyc = t % 10, k = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * k)) / 2;
+    squishV += (-squish * 40 - squishV * 7) * dt; squish += squishV * dt;
+    const amp = 0.045 * calmK;
+    body.scale.set(1 - amp * 0.5 * breath + squish * 0.08, 1 + amp * breath - squish * 0.12, 1 - amp * 0.5 * breath + squish * 0.08);
+    // walk cycle
+    const walking = move === 'walk', ph = t * Math.PI * 2 / 0.95;
+    let bob = 0, hop = 0;
+    if (walking) bob = Math.abs(Math.sin(ph)) * 0.06;
+    if (hopT >= 0){ hopT += dt; const kk = hopT / 0.55; if (kk >= 1) hopT = -1; else hop = Math.sin(kk * Math.PI) * 0.3; }
+    body.position.y = bob + hop;
+    body.rotation.z = walking ? Math.sin(ph) * 0.04 : 0;
+    for (const L of legs){
+      const p = ph + (L.s > 0 ? Math.PI : 0), lift = walking ? Math.max(0, Math.sin(p)) * 0.16 : 0, fz = walking ? Math.cos(p) * 0.1 : 0;
+      const hipX = L.s * 0.3, hip = new THREE.Vector3(hipX, bottomY * body.scale.y + body.position.y + 0.1, 0.05);
+      const foot = new THREE.Vector3(L.s * 0.33, groundY + 0.07 + lift + hop * 0.6, 0.1 + fz);
+      tmp.subVectors(foot, hip); const len = tmp.length(); q.setFromUnitVectors(up, tmp.clone().normalize());
+      L.leg.position.copy(hip).add(foot).multiplyScalar(0.5); L.leg.quaternion.copy(q); L.leg.scale.set(0.095, len, 0.095);
+      L.foot.position.set(foot.x, foot.y - 0.02, foot.z + 0.05); L.foot.scale.set(0.155, 0.095, 0.185);
+    }
+    for (const A of arms){
+      const sh = surface(new THREE.Vector3(A.s, -0.12, 0.2)).multiply(body.scale).multiplyScalar(0.95); sh.y += body.position.y;
+      let hand;
+      if (move === 'wave' && A.s > 0){ waveT += dt; hand = new THREE.Vector3(sh.x + 0.32 + Math.sin(waveT * 9) * 0.1, sh.y + 0.6, 0.3); }
+      else {
+        const swing = walking ? -Math.cos(ph + (A.s > 0 ? 0 : Math.PI)) * 0.16 : 0;
+        hand = new THREE.Vector3(sh.x + A.s * 0.4, sh.y - 0.4 + breath * 0.03 * calmK, 0.2 + swing);
+      }
+      const mid = sh.clone().add(hand).multiplyScalar(0.5).add(new THREE.Vector3(A.s * 0.1, 0.06, 0));
+      if (A.tube){ root.remove(A.tube); A.tube.geometry.dispose(); }
+      A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, hand]), 18, 0.032, 8, false), LM); root.add(A.tube);
+      A.hand.position.copy(hand);
+    }
+    pool.material.opacity = 0.3 + breath * 0.1;
+    haze.scale.setScalar(1.09 + breath * 0.05);
+    for (let i = sparks.length - 1; i >= 0; i--){ const m = sparks[i], u = m.userData; u.t += dt; m.position.y += u.vy * dt; m.position.x += u.vx * dt; m.material.opacity = Math.max(0, 1 - u.t / 1.2); if (u.t > 1.2){ scene.remove(m); m.material.dispose(); sparks.splice(i, 1); } }
+    renderer.render(scene, camera);
+  };
+}
+
+const ticks = [...document.querySelectorAll('.stage')].map(study);
+function frame(now){ for (const t of ticks) t(now); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

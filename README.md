@@ -16,6 +16,7 @@ This repo holds the product plan, the launch content and a playable prototype of
 | [`content/blog-topics.md`](content/blog-topics.md) | All 157 blog posts sorted into 12 neighbor topics |
 | [`previews/`](previews) | GIFs of the character animations |
 | [`explorations/tiny-you-3d.html`](explorations/tiny-you-3d.html) | Three 3D directions for Tiny You (three.js): Soft Clay, Evening Mist, Folded Paper |
+| [`explorations/tiny-you-mist-shapes.html`](explorations/tiny-you-mist-shapes.html) | Evening Mist in three shapes (Classic, Mochi, Tall), with hands and legs or legs only |
 | [`tools/stories_to_json.py`](tools/stories_to_json.py) | Turns the stories file into the JSON the prototype embeds |
 | [`exports/pebble-pickup/`](exports/pebble-pickup) | Pebble pickup animation handoff for illustration: sprite sheets, frames, timing and a brief |
 

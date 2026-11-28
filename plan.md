@@ -393,7 +393,7 @@ Existing catalogue: `man, woman, boy, girl, grandpa, grandma, schoolboy, schoolg
 | 28 | Encouragement | About what you wrote, and that you came back. **Never milestones or numbers.** Showing up is enough; little progress is better than none |
 | 29 | How Tiny You grows | Keepsakes in the clearing, learning your words (opt-in per entry), new habits from time together, grooming. **Not** size growth, mood weather, meters or levels |
 | 30 | Grooming expressions | Brian has prepared the expression art; use it rather than drawing new faces |
-| 31 | Character style | Moving from pixel art to **3D, Evening Mist style** (translucent, softly glowing, slow 4-in / 6-out breathing). Pixel art felt childish rather than calming. Shape and limbs still being explored: `explorations/tiny-you-mist-shapes.html` |
+| 31 | Character style | Moving from pixel art to **3D, Evening Mist style** (translucent, softly glowing, slow 4-in / 6-out breathing). Pixel art felt childish rather than calming. **Shape: follow the pixel cloud's own silhouette**, inflated into 3D (`explorations/tiny-you-from-pixel.html`). Generated and symmetrical shapes were rejected (they read as croissants and anatomy) |
 
 ---
 

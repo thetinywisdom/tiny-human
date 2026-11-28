@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<title>Tiny You Shape Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700&family=Inter:wght@400;500&display=swap">
+<style>
+/* Layout: a large focus stage for the selected cloud, then a grid of generated clouds to browse, keep and shuffle. One WebGL canvas draws every stage. */
+:root{
+  --bg:#eef0f4;
+  --surface:#f8f9fb;
+  --line:#d8dce4;
+  --fg:#1f2330;
+  --muted:#5e6577;
+  --accent:#6a5fa6;
+  --font-head:'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --font-text:'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#11131b;--surface:#181b25;--line:#2a2f3d;--fg:#e8eaf2;--muted:#9da3b6;--accent:#b6abef;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11131b;--surface:#181b25;--line:#2a2f3d;--fg:#e8eaf2;--muted:#9da3b6;--accent:#b6abef;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.6 var(--font-text)}
+#gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.wrap{max-width:1240px;margin:0 auto;padding-block:36px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:26px}
+header{display:grid;gap:8px;max-width:72ch}
+.eyebrow{font:500 12px/1 var(--font-text);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(28px,4.6vw,42px)/1.1 var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:700 20px/1.2 var(--font-head);margin:0}
+.lede{color:var(--muted);margin:0;font-size:16px}
+.sky{background:linear-gradient(180deg,#1c2246 0%,#3c4378 44%,#9a7fa8 78%,#e8a99f 100%)}
+.focus{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:stretch}
+@media (max-width:860px){.focus{grid-template-columns:1fr}}
+.hero{position:relative;height:420px;border-radius:14px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (max-width:860px){.hero{height:340px}}
+.hero .num{position:absolute;top:12px;left:14px;font:700 15px/1 var(--font-head);color:rgba(255,255,255,.85);z-index:3}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:14px;align-content:start}
+.panel p{margin:0;color:var(--muted)}
+.ctrls{display:grid;gap:8px}
+.ctrls .lab{font:500 11px/1 var(--font-text);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{font:500 13px/1 var(--font-text);padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button:focus-visible,.btn:focus-visible,.tile button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kept{font-size:13px;color:var(--muted)}
+.kept b{color:var(--fg);font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:grid}
+.tile.sel{outline:2px solid var(--accent);outline-offset:1px}
+.tile .view{height:200px;cursor:pointer}
+@media (max-width:640px){.tile .view{height:160px}}
+.tile .meta{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 9px;gap:8px}
+.tile .meta b{font:700 14px/1 var(--font-head);font-variant-numeric:tabular-nums}
+.tile .keep{font:500 12px/1 var(--font-text);padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.tile .keep[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+footer{color:var(--muted);font-size:13px;max-width:72ch}
+</style>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The Tiny Wisdom · Evening Mist · shape lab</div>
+    <h1>Find Tiny You's shape</h1>
+    <p class="lede">Every cloud here is generated from a number. None of them are symmetrical: the biggest bump is always off-centre, no two bumps are the same size, and small bumps tuck into bigger ones instead of sticking out on their own. Some are wide and low, some taller, with two to four bumps. Tap a cloud to see it large. Keep the ones you like, shuffle the rest.</p>
+  </header>
+
+  <div class="focus">
+    <div class="hero sky" id="hero" aria-label="Selected cloud, interactive 3D"><div class="num" id="heroNum"></div></div>
+    <div class="panel">
+      <h2 id="heroTitle">Cloud</h2>
+      <p>Move your pointer and it looks at you. Stroke it to groom it, tap it to hop.</p>
+      <div class="ctrls"><div class="lab">Move</div><div class="seg" id="segMove"></div></div>
+      <div class="ctrls"><div class="lab">Build</div><div class="seg" id="segBuild"></div></div>
+      <div class="kept" id="kept"></div>
+    </div>
+  </div>
+
+  <section style="display:grid;gap:12px">
+    <div class="bar"><h2>Generated clouds</h2><button class="btn primary" id="shuffle" type="button">Shuffle the rest</button></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer>Shape studies in the Evening Mist style, not final art. Tell me the numbers you like (for example "#4821 and #305"), and what you like about each.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ---------- the generator: asymmetric clouds that avoid the "anatomy" readings ----------
+function genShape(seed){
+  for (let attempt = 0; attempt < 120; attempt++){
+    const R = rng(seed * 977 + attempt * 13 + 1);
+    const puffs = [];
+    // a row of 2–4 bumps across the top, sizes falling away from an off-centre peak
+    const nTop = 2 + Math.floor(R() * 3), span = 0.75 + R() * 0.75;
+    let peak = Math.floor(R() * nTop);
+    if (nTop % 2 === 1 && peak === (nTop - 1) / 2) peak += R() < .5 ? -1 : 1;
+    const rMax = 0.72 + R() * 0.24, fall = 0.16 + R() * 0.16;
+    for (let i = 0; i < nTop; i++){
+      const x = -span + (2 * span) * (nTop === 1 ? .5 : i / (nTop - 1)) + (R() - .5) * 0.24;
+      const r = Math.max(0.4, rMax * (1 - Math.abs(i - peak) * fall) * (0.9 + R() * 0.18));
+      puffs.push([x, 0.04 + r * 0.38 + (R() - .5) * 0.12, (R() - .5) * 0.22, r]);
+    }
+    // an uneven base underneath
+    const nb = 2 + (R() < .5 ? 1 : 0), tilt = (R() - .5) * 0.2;
+    for (let i = 0; i < nb; i++){
+      const x = (-span * 0.85) + (2 * span * 0.85) * (i / (nb - 1)) + (R() - .5) * 0.2;
+      puffs.push([x, -0.32 + x * tilt + (R() - .5) * 0.08, (R() - .5) * 0.2, 0.5 + R() * 0.24]);
+    }
+    // no small bump may stick out on its own (that reads as a nipple)
+    let ok = true;
+    for (const p of puffs){
+      if (p[3] > 0.55) continue;
+      let near = Infinity, bigR = 0;
+      for (const q of puffs){ if (q === p || q[3] <= p[3]) continue; const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < near){ near = d; bigR = q[3]; } }
+      if (!(near < bigR * 0.85)) { ok = false; break; }
+    }
+    if (!ok) continue;
+    // the biggest bump is off-centre and clearly bigger than the next one; the two don't mirror each other
+    const tops = puffs.slice(0, nTop).slice().sort((a, b) => b[3] - a[3]);
+    if (tops[0][3] / tops[1][3] < 1.12 || Math.abs(tops[0][0] + tops[1][0]) < 0.15) continue;
+    // neighbouring top bumps must overlap (no gaps that read as separate lumps)
+    const row = puffs.slice(0, nTop).slice().sort((a, b) => a[0] - b[0]);
+    if (row.some((p, i) => i && Math.hypot(p[0] - row[i - 1][0], p[1] - row[i - 1][1]) > (p[3] + row[i - 1][3]) * 0.82)) continue;
+    // centre on the mass, normalise to a common width, keep calm proportions
+    let mx = 0, my = 0, m = 0; for (const p of puffs){ const v = p[3] ** 3; mx += p[0] * v; my += p[1] * v; m += v; }
+    mx /= m; my /= m; for (const p of puffs){ p[0] -= mx; p[1] -= my; }
+    if (!puffs.some(p => Math.hypot(p[0], p[1], p[2]) < p[3] * 0.85)) continue;
+    const x0 = Math.min(...puffs.map(p => p[0] - p[3])), x1 = Math.max(...puffs.map(p => p[0] + p[3]));
+    const y0 = Math.min(...puffs.map(p => p[1] - p[3])), y1 = Math.max(...puffs.map(p => p[1] + p[3]));
+    const sc = 2.3 / (x1 - x0), hgt = (y1 - y0) * sc;
+    if (hgt < 1.0 || hgt > 1.7) continue;
+    if (Math.abs(tops[0][0] - mx) * sc < 0.12) continue;
+    for (const p of puffs){ p[0] *= sc; p[1] *= sc; p[2] *= sc; p[3] *= sc; }
+    const side = Math.sign(tops[0][0] - mx) || 1;
+    return {seed, puffs, blend: 0.12 + R() * 0.08, floor: y0 * sc + 0.2, depth: 0.82 + R() * 0.08, faceX: side * (0.04 + R() * 0.1), faceY: -0.06 + R() * 0.12};
+  }
+  return null;
+}
+// The body is one smooth blended surface: a signed-distance field (soft union of the puffs, softly
+// cut flat underneath) turned into a mesh with surface nets. No folds, so no creases in the mist.
+function makeSDF(shape){
+  const {puffs, floor, depth} = shape, k = shape.blend;
+  return (x, y, z) => {
+    z /= depth;
+    let d = 1e9;
+    for (const [px, py, pz, r] of puffs){
+      const di = Math.hypot(x - px, y - py, z - pz) - r, h = Math.max(k - Math.abs(d - di), 0);
+      d = Math.min(d, di) - h * h * 0.25 / k;
+    }
+    const fb = floor - y, kf = 0.1, h2 = Math.max(kf - Math.abs(d - fb), 0);
+    return Math.max(d, fb) + h2 * h2 * 0.25 / kf;
+  };
+}
+function gradAt(sdf, x, y, z, e = 0.01){
+  return new THREE.Vector3(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize();
+}
+function makeSurface(shape){ // outermost point of the body along a direction from the centre
+  const sdf = makeSDF(shape);
+  const f = dir => {
+    const d = dir.clone().normalize(), step = 0.02;
+    for (let t = 4; t > 0; t -= step){
+      if (sdf(d.x * t, d.y * t, d.z * t) < 0){
+        let lo = t, hi = t + step;
+        for (let i = 0; i < 22; i++){ const m = (lo + hi) / 2; if (sdf(d.x * m, d.y * m, d.z * m) < 0) lo = m; else hi = m; }
+        return d.multiplyScalar((lo + hi) / 2);
+      }
+    }
+    return d.multiplyScalar(0.4);
+  };
+  f.sdf = sdf; return f;
+}
+function bodyGeometry(surface, N){
+  const sdf = surface.sdf, shape = surface.shape, pad = 0.3;
+  const P = shape.puffs;
+  const x0 = Math.min(...P.map(p => p[0] - p[3])) - pad, x1 = Math.max(...P.map(p => p[0] + p[3])) + pad;
+  const y0 = Math.min(...P.map(p => p[1] - p[3])) - pad, y1 = Math.max(...P.map(p => p[1] + p[3])) + pad;
+  const z0 = (Math.min(...P.map(p => p[2] - p[3])) - pad) * shape.depth, z1 = (Math.max(...P.map(p => p[2] + p[3])) + pad) * shape.depth;
+  const h = (x1 - x0) / N, nx = N, ny = Math.ceil((y1 - y0) / h), nz = Math.ceil((z1 - z0) / h);
+  const vals = new Float32Array((nx + 1) * (ny + 1) * (nz + 1));
+  const vi = (i, j, k) => i + (nx + 1) * (j + (ny + 1) * k);
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) vals[vi(i, j, k)] = sdf(x0 + i * h, y0 + j * h, z0 + k * h);
+  const cellV = new Int32Array(nx * ny * nz).fill(-1), pos = [], nrm = [], idx = [];
+  const ci = (i, j, k) => i + nx * (j + ny * k);
+  const C = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){
+    let mask = 0; const v = [];
+    for (let c = 0; c < 8; c++){ const val = vals[vi(i + C[c][0], j + C[c][1], k + C[c][2])]; v.push(val); if (val < 0) mask |= 1 << c; }
+    if (mask === 0 || mask === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of E){
+      if ((v[a] < 0) === (v[b] < 0)) continue;
+      const t = v[a] / (v[a] - v[b]);
+      sx += C[a][0] + (C[b][0] - C[a][0]) * t; sy += C[a][1] + (C[b][1] - C[a][1]) * t; sz += C[a][2] + (C[b][2] - C[a][2]) * t; n++;
+    }
+    const X = x0 + (i + sx / n) * h, Y = y0 + (j + sy / n) * h, Z = z0 + (k + sz / n) * h;
+    cellV[ci(i, j, k)] = pos.length / 3; pos.push(X, Y, Z);
+    const g = gradAt(sdf, X, Y, Z, h * 0.5); nrm.push(g.x, g.y, g.z);
+    // faces across the three grid edges leaving this cell's first corner
+    const inside0 = v[0] < 0;
+    const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let a = 0; a < 3; a++){
+      const o = axes[a], v1 = vals[vi(i + o[0], j + o[1], k + o[2])];
+      if ((v1 < 0) === inside0) continue;
+      const u = axes[(a + 1) % 3], w = axes[(a + 2) % 3];
+      const I = [i, j, k];
+      if (I[(a + 1) % 3] === 0 || I[(a + 2) % 3] === 0) continue;
+      const q0 = ci(i, j, k), q1 = ci(i - u[0], j - u[1], k - u[2]), q2 = ci(i - u[0] - w[0], j - u[1] - w[1], k - u[2] - w[2]), q3 = ci(i - w[0], j - w[1], k - w[2]);
+      const quad = inside0 ? [q0, q1, q2, q3] : [q0, q3, q2, q1];
+      idx.push(quad);
+    }
+  }
+  const tris = [];
+  for (const qd of idx){
+    const [a, b, c, d] = qd.map(q => cellV[q]);
+    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+    tris.push(a, b, c, a, c, d);
+  }
+  // make every triangle face outward (agree with the field's gradient)
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3(), Nn = new THREE.Vector3();
+  for (let t = 0; t < tris.length; t += 3){
+    A.fromArray(pos, tris[t] * 3); B.fromArray(pos, tris[t + 1] * 3); Cc.fromArray(pos, tris[t + 2] * 3);
+    Nn.subVectors(B, A).cross(Cc.clone().sub(A));
+    const g = new THREE.Vector3().fromArray(nrm, tris[t] * 3);
+    if (Nn.dot(g) < 0){ const tmp = tris[t + 1]; tris[t + 1] = tris[t + 2]; tris[t + 2] = tmp; }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setIndex(tris);
+  return geo;
+}
+function onSkin(obj, surface, dir, lift = 0.012){
+  const p = surface(new THREE.Vector3(...dir)), n = gradAt(surface.sdf, p.x, p.y, p.z);
+  obj.position.copy(p).addScaledVector(n, lift);
+  obj.lookAt(obj.position.clone().add(new THREE.Vector3(n.x * .5, n.y * .5, n.z * .5 + .5).normalize()));
+  return obj;
+}
+
+// ---------- mist material ----------
+function mist(inner, rim, a0, a1, halo = false){
+  return new THREE.ShaderMaterial({transparent: true, depthWrite: false,
+    uniforms: {inner: {value: new THREE.Color(inner)}, rim: {value: new THREE.Color(rim)}, a0: {value: a0}, a1: {value: a1}, halo: {value: halo ? 1 : 0}},
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 inner; uniform vec3 rim; uniform float a0; uniform float a1; uniform float halo; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 1.8); vec3 col = mix(inner, rim, f) + vec3(0.07,0.06,0.08) * clamp(vN.y,0.0,1.0) - vec3(0.05,0.05,0.02) * clamp(-vN.y,0.0,1.0); float a = mix(a0, a1, f); if (halo > 0.5) { float e = 1.0 - max(dot(vN, vV), 0.0); a = a1 * smoothstep(0.0, 0.45, e) * (1.0 - smoothstep(0.55, 1.0, e)); } gl_FragColor = vec4(col, a); }'});
+}
+const BODY_MAT = mist('#fbeef4', '#ffd2dc', 0.62, 0.95), HAZE_MAT = mist('#ffe6ee', '#e3d6ff', 0, 0.26, true), LIMB_MAT = mist('#efe2f3', '#ffd9e2', 0.8, 0.98);
+const EYE_MAT = new THREE.MeshBasicMaterial({color: '#4a4580'}), MOUTH_MAT = new THREE.MeshBasicMaterial({color: '#6c5f9a', transparent: true, opacity: .75});
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const SPHERE = new THREE.SphereGeometry(1, 24, 16), LEG = new THREE.CylinderGeometry(1, 0.85, 1, 16, 1, true), TORUS_EYE = new THREE.TorusGeometry(0.05, 0.013, 8, 24, Math.PI), TORUS_MOUTH = new THREE.TorusGeometry(0.055, 0.011, 8, 24, Math.PI * .7);
+
+// ---------- one cloud character in its own little scene ----------
+function makeCloud(shape, opts){
+  const surface = makeSurface(shape); surface.shape = shape;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  camera.position.set(0, 0.5, opts.dist || 9.2); camera.lookAt(0, -0.3, 0);
+  const root = new THREE.Group(), body = new THREE.Group(); scene.add(root); root.add(body);
+  const geo = bodyGeometry(surface, opts.grid || 56);
+  body.add(new THREE.Mesh(geo, BODY_MAT));
+  const haze = new THREE.Mesh(geo, HAZE_MAT); haze.scale.setScalar(1.09); body.add(haze);
+  const face = {calm: [], happy: []};
+  for (const side of [-1, 1]){
+    const dir = [shape.faceX + side * 0.27, shape.faceY, 1];
+    const calm = new THREE.Mesh(SPHERE, EYE_MAT); calm.scale.set(0.05, 0.068, 0.022);
+    const h1 = new THREE.Group(); h1.add(calm); onSkin(h1, surface, dir); body.add(h1); face.calm.push(calm);
+    const h2 = new THREE.Group(); h2.add(new THREE.Mesh(TORUS_EYE, EYE_MAT)); onSkin(h2, surface, dir); body.add(h2); face.happy.push(h2);
+  }
+  const mouth = new THREE.Mesh(TORUS_MOUTH, MOUTH_MAT); mouth.rotation.z = Math.PI * 1.15;
+  const mh = new THREE.Group(); mh.add(mouth); onSkin(mh, surface, [shape.faceX, shape.faceY - 0.18, 1]); body.add(mh);
+  const bottomY = surface(new THREE.Vector3(shape.faceX * 0.5, -1, 0.15)).y, groundY = bottomY - 0.38;
+  const legs = [-1, 1].map(s => { const leg = new THREE.Mesh(LEG, LIMB_MAT), foot = new THREE.Mesh(SPHERE, LIMB_MAT); root.add(leg, foot); return {s, leg, foot}; });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.3), new THREE.MeshBasicMaterial({map: glowTex, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending}));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = groundY - 0.02; scene.add(pool);
+  const arms = [-1, 1].map(s => { const hand = new THREE.Mesh(SPHERE, LIMB_MAT); hand.scale.setScalar(0.13); root.add(hand); return {s, hand, tube: null}; });
+  const st = {scene, camera, root, body, haze, face, legs, arms, pool, surface, shape, bottomY, groundY, hands: !!opts.hands, move: 'idle', look: {x: 0, y: 0, tx: 0, ty: 0},
+    happyUntil: 0, hopT: -1, squish: 0, squishV: 0, waveT: 0, t0: performance.now() - Math.random() * 6000, sparks: []};
+  return st;
+}
+const up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3(), q = new THREE.Quaternion();
+function animate(st, now, dt){
+  const t = (now - st.t0) / 1000, calmK = reduce ? 0.4 : 1;
+  const happy = now < st.happyUntil || st.move === 'wave';
+  for (const h of st.face.happy) h.visible = happy;
+  const bl = (t % 4.3) < 0.13 ? 0.12 : 1;
+  for (const m of st.face.calm){ m.visible = !happy; m.scale.y = 0.068 * bl; }
+  st.look.x += (st.look.tx - st.look.x) * Math.min(1, dt * 3); st.look.y += (st.look.ty - st.look.y) * Math.min(1, dt * 3);
+  st.root.rotation.y = st.look.x * 0.4 + Math.sin(t * 0.35) * 0.08 * calmK;
+  st.body.rotation.x = st.look.y * 0.12;
+  const cyc = t % 10, k = cyc < 4 ? cyc / 4 : 1 - (cyc - 4) / 6, breath = (1 - Math.cos(Math.PI * k)) / 2;
+  st.squishV += (-st.squish * 40 - st.squishV * 7) * dt; st.squish += st.squishV * dt;
+  const amp = 0.045 * calmK;
+  st.body.scale.set(1 - amp * 0.5 * breath + st.squish * 0.08, 1 + amp * breath - st.squish * 0.12, 1 - amp * 0.5 * breath + st.squish * 0.08);
+  const walking = st.move === 'walk', ph = t * Math.PI * 2 / 0.95;
+  let hop = 0; if (st.hopT >= 0){ st.hopT += dt; const kk = st.hopT / 0.55; if (kk >= 1) st.hopT = -1; else hop = Math.sin(kk * Math.PI) * 0.3; }
+  st.body.position.y = (walking ? Math.abs(Math.sin(ph)) * 0.06 : 0) + hop;
+  st.body.rotation.z = walking ? Math.sin(ph) * 0.04 : 0;
+  for (const L of st.legs){
+    const p = ph + (L.s > 0 ? Math.PI : 0), lift = walking ? Math.max(0, Math.sin(p)) * 0.16 : 0, fz = walking ? Math.cos(p) * 0.1 : 0;
+    const hip = new THREE.Vector3(st.shape.faceX * 0.5 + L.s * 0.3, st.bottomY * st.body.scale.y + st.body.position.y + 0.1, 0.05);
+    const foot = new THREE.Vector3(st.shape.faceX * 0.5 + L.s * 0.33, st.groundY + 0.07 + lift + hop * 0.6, 0.1 + fz);
+    tmp.subVectors(foot, hip); const len = tmp.length(); q.setFromUnitVectors(up, tmp.clone().normalize());
+    L.leg.position.copy(hip).add(foot).multiplyScalar(0.5); L.leg.quaternion.copy(q); L.leg.scale.set(0.095, len, 0.095);
+    L.foot.position.set(foot.x, foot.y - 0.02, foot.z + 0.05); L.foot.scale.set(0.155, 0.095, 0.185);
+  }
+  for (const A of st.arms){
+    A.hand.visible = st.hands;
+    if (A.tube){ st.root.remove(A.tube); A.tube.geometry.dispose(); A.tube = null; }
+    if (!st.hands) continue;
+    const sh = st.surface(new THREE.Vector3(A.s, -0.15, 0.2)).multiply(st.body.scale).multiplyScalar(0.95); sh.y += st.body.position.y;
+    let hand;
+    if (st.move === 'wave' && A.s > 0){ st.waveT += dt; hand = new THREE.Vector3(sh.x + 0.32 + Math.sin(st.waveT * 9) * 0.1, sh.y + 0.6, 0.3); }
+    else { const swing = walking ? -Math.cos(ph + (A.s > 0 ? 0 : Math.PI)) * 0.16 : 0; hand = new THREE.Vector3(sh.x + A.s * 0.38, sh.y - 0.4 + breath * 0.03 * calmK, 0.2 + swing); }
+    const mid = sh.clone().add(hand).multiplyScalar(0.5).add(new THREE.Vector3(A.s * 0.1, 0.06, 0));
+    A.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([sh, mid, hand]), 18, 0.032, 8, false), LIMB_MAT); st.root.add(A.tube);
+    A.hand.position.copy(hand);
+  }
+  st.pool.material.opacity = 0.3 + breath * 0.1;
+  st.haze.scale.setScalar(1.09 + breath * 0.05);
+  for (let i = st.sparks.length - 1; i >= 0; i--){ const m = st.sparks[i], u = m.userData; u.t += dt; m.position.y += u.vy * dt; m.position.x += u.vx * dt; m.material.opacity = Math.max(0, 1 - u.t / 1.2); if (u.t > 1.2){ st.scene.remove(m); m.material.dispose(); st.sparks.splice(i, 1); } }
+}
+function dispose(st){ st.scene.traverse(o => { if (o.geometry && o.geometry !== SPHERE && o.geometry !== LEG && o.geometry !== TORUS_EYE && o.geometry !== TORUS_MOUTH) o.geometry.dispose(); }); }
+
+// ---------- one canvas draws every stage (each stage is a DOM box we follow) ----------
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setScissorTest(true); renderer.setClearColor(0x000000, 0);
+
+// state
+const START = [4821, 305, 1189, 7302, 2650, 918, 6044, 3377, 512, 8890, 1460, 5721];
+let pins = []; try { pins = JSON.parse(localStorage.getItem('tw-shape-pins') || '[]'); } catch (_) { pins = []; }
+const savePins = () => { try { localStorage.setItem('tw-shape-pins', JSON.stringify(pins)); } catch (_) {} };
+const tiles = []; let hero = null, selected = null, heroMove = 'idle', heroHands = true;
+const grid = document.getElementById('grid'), heroEl = document.getElementById('hero');
+
+function shapeFor(seed){ let s = seed, sh = genShape(s); while (!sh) sh = genShape(++s); sh.seed = seed; return sh; }
+function makeTile(seed){
+  const el = document.createElement('article'); el.className = 'tile';
+  el.innerHTML = `<div class="view sky" role="button" tabindex="0" aria-label="Show cloud #${seed} large"></div><div class="meta"><b>#${seed}</b><button class="keep" type="button" aria-pressed="false">Keep</button></div>`;
+  const view = el.querySelector('.view'), keep = el.querySelector('.keep');
+  const tile = {seed, el, view, keep, st: makeCloud(shapeFor(seed), {grid: 44, dist: 7.6})};
+  tile.st.hands = false;
+  const pick = () => select(tile.seed);
+  view.addEventListener('click', pick);
+  view.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  keep.addEventListener('click', () => { const i = pins.indexOf(tile.seed); if (i >= 0) pins.splice(i, 1); else pins.push(tile.seed); savePins(); refreshKeeps(); });
+  return tile;
+}
+function refreshKeeps(){
+  for (const t of tiles){ const on = pins.includes(t.seed); t.keep.setAttribute('aria-pressed', on); t.keep.textContent = on ? 'Kept' : 'Keep'; t.el.classList.toggle('sel', t.seed === selected); }
+  document.getElementById('kept').innerHTML = pins.length ? `Kept: <b>${pins.map(p => '#' + p).join(', ')}</b>` : 'Nothing kept yet.';
+}
+function select(seed){
+  selected = seed;
+  if (hero) dispose(hero);
+  hero = makeCloud(shapeFor(seed), {grid: 72, dist: 8.4}); hero.hands = heroHands; hero.move = heroMove;
+  document.getElementById('heroNum').textContent = '#' + seed;
+  document.getElementById('heroTitle').textContent = 'Cloud #' + seed;
+  refreshKeeps();
+}
+function fill(seeds){
+  grid.innerHTML = ''; for (const t of tiles) dispose(t.st); tiles.length = 0;
+  for (const s of seeds){ const t = makeTile(s); tiles.push(t); grid.appendChild(t.el); }
+  refreshKeeps();
+}
+document.getElementById('shuffle').addEventListener('click', () => {
+  const keepers = tiles.map(t => t.seed).filter(s => pins.includes(s));
+  const fresh = []; while (keepers.length + fresh.length < 12){ const s = 100 + Math.floor(Math.random() * 9900); if (!keepers.includes(s) && !fresh.includes(s)) fresh.push(s); }
+  fill([...keepers, ...fresh]);
+});
+// focus controls
+function seg(id, options, get, set){
+  const el = document.getElementById(id);
+  for (const [v, label] of options){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', get() === v);
+    b.addEventListener('click', () => { set(v); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }); el.appendChild(b); }
+}
+seg('segMove', [['idle', 'Idle'], ['walk', 'Walk'], ['wave', 'Wave']], () => heroMove, v => { heroMove = v; if (hero){ hero.move = v; hero.waveT = 0; if (v === 'wave' && !heroHands){ heroHands = true; hero.hands = true; document.querySelectorAll('#segBuild button').forEach(x => x.setAttribute('aria-pressed', x.textContent === 'Hands & legs')); } } });
+seg('segBuild', [[true, 'Hands & legs'], [false, 'Legs only']], () => heroHands, v => { heroHands = v; if (hero) hero.hands = v; if (!v && heroMove === 'wave'){ heroMove = 'idle'; if (hero) hero.move = 'idle'; document.querySelectorAll('#segMove button').forEach(x => x.setAttribute('aria-pressed', x.textContent === 'Idle')); } });
+// hero interaction
+let down = null, strokeAmt = 0;
+const rel = e => { const r = heroEl.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * 2 - 1, y: (e.clientY - r.top) / r.height * 2 - 1}; };
+heroEl.addEventListener('pointermove', e => { if (!hero) return; const p = rel(e); hero.look.tx = p.x; hero.look.ty = p.y;
+  if (down){ const d = Math.hypot(e.clientX - down.x, e.clientY - down.y); down.x = e.clientX; down.y = e.clientY; down.dist += d; strokeAmt += d;
+    if (strokeAmt > 60){ strokeAmt = 0; hero.happyUntil = performance.now() + 1400; hero.squishV += 0.6;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true})); const a = Math.random() * Math.PI * 2;
+      m.position.set(Math.cos(a) * 1.1, 0.1 + Math.random() * 0.6, 0.5); m.userData = {t: 0, vy: 0.5 + Math.random() * 0.4, vx: (Math.random() - .5) * 0.3}; hero.scene.add(m); hero.sparks.push(m); } } });
+heroEl.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, dist: 0, t: performance.now()}; try { heroEl.setPointerCapture(e.pointerId); } catch (_) {} });
+heroEl.addEventListener('pointerup', () => { if (hero && down && down.dist < 8 && performance.now() - down.t < 400){ hero.hopT = 0; hero.happyUntil = performance.now() + 1100; } down = null; });
+heroEl.addEventListener('pointercancel', () => { down = null; });
+heroEl.addEventListener('pointerleave', () => { if (hero && !down){ hero.look.tx = 0; hero.look.ty = 0; } });
+
+// draw loop
+let last = performance.now();
+function drawInto(st, el){
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+  const y = canvas.clientHeight - r.bottom;
+  renderer.setViewport(r.left, y, r.width, r.height); renderer.setScissor(r.left, y, r.width, r.height);
+  st.camera.aspect = r.width / r.height; st.camera.updateProjectionMatrix();
+  renderer.render(st.scene, st.camera); return true;
+}
+function frame(now){
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+  renderer.setScissor(0, 0, w, h); renderer.clear();
+  if (hero){ animate(hero, now, dt); drawInto(hero, heroEl); }
+  for (const t of tiles){ const r = t.view.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; animate(t.st, now, dt); drawInto(t.st, t.view); }
+  requestAnimationFrame(frame);
+}
+
+fill([...pins.filter(p => !START.includes(p)).slice(0, 4), ...START].slice(0, 12));
+select(tiles[0].seed);
+requestAnimationFrame(frame);
+window.__lab = {genShape, shapeFor, select}; // handy for checking shapes from the console
+})();
+</script>
+
+</body>
+</html>
